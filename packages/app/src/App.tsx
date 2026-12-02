@@ -15,6 +15,8 @@ import {
   upsertDraftSnapshot,
   upsertShareSnapshot,
 } from '@/lib/localSnapshots';
+import { registerOstTools } from '@/lib/webmcp';
+import { WebMcpConfirmDialog } from '@/components/ost/WebMcpConfirmDialog';
 import CdnStats from '@/components/analytics/CdnStats';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
@@ -103,10 +105,16 @@ function ShareLinkLoader() {
   return null;
 }
 
+function WebMcpTools() {
+  useEffect(() => registerOstTools(), []);
+  return <WebMcpConfirmDialog />;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <CdnStats />
+      <WebMcpTools />
       <Toaster />
       <Sonner />
       <BrowserRouter>

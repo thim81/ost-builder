@@ -58,6 +58,33 @@ Install the skill:
 npx skills add https://github.com/thim81/ost-builder/skills --skill opportunity-solution-tree-builder
 ```
 
+## Experimental: WebMCP (let an AI agent edit the open tree)
+
+OST Builder exposes the tree to in-browser AI agents through [WebMCP](https://developer.chrome.com/docs/ai/webmcp), a proposed web standard that is still in an origin trial. It is purely opt-in: where the browser has no WebMCP, nothing happens. Your data stays in your browser.
+
+Tools: `get_tree`, `get_share_link`, `add_card`, `update_card`, `move_card`, `convert_to_sub`, `convert_to_regular`, plus two destructive ones, `delete_card` and `set_markdown`. Destructive tools always ask you to confirm in a dialog, and a backup of the current tree is saved to your Library first (look for "Before agent …"). Declining changes nothing.
+
+**Enable WebMCP in Chrome** (149 or later): open `chrome://flags/#enable-webmcp-testing`, enable it and relaunch. You can inspect the registered tools in DevTools → Application → WebMCP.
+
+**Connect Claude**
+
+- The Claude in Chrome extension does not discover WebMCP tools by itself yet.
+- With Claude Code, add the Chrome DevTools MCP server, then ask Claude to list and run the page's WebMCP tools while the OST Builder tab is open:
+
+  ```bash
+  claude mcp add chrome-devtools --scope user -- npx -y chrome-devtools-mcp@latest --categoryExperimentalWebmcp --chromeArg=--enable-features=WebMCP
+  ```
+
+  Chrome 150 or later needs the `--enable-features=WebMCP` flag. Without it the tool list is silently empty.
+- Browser-bridge extensions such as [WebClaw](https://github.com/kuroko1t/webclaw) can also forward WebMCP tools to Claude Desktop or any MCP client.
+
+**Connect ChatGPT**
+
+- Support is changing quickly and I could not confirm it from OpenAI's own documentation. Third-party trackers report that the ChatGPT desktop app's built-in browser can call page-registered tools ("site tools"), and that workspace admins may need to allow it. Check your ChatGPT settings for it.
+- Otherwise, use a bridge extension that exposes your browser session as a local MCP server, as described above for Claude.
+
+Since the standard is changing, tool names and client support may change too.
+
 ## Why ost-builder for product teams?
 
 Many product managers are familiar with Opportunity Solution Trees through Teresa Torres’ _Continuous Discovery Habits_, but applying them in practice can still be challenging. While the concept is powerful, working with templates and slides (like Miro or decks) often feels time‑consuming tweaking to make it look good when all you want is a clear, readable OST.
