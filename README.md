@@ -47,6 +47,42 @@ Notes:
 - `library upload` defaults to `only-me` access unless explicitly overridden.
 - File-to-cloud mapping is stored in `.ost-library.json` in your current working directory.
 
+## MCP server
+
+The CLI includes a local [MCP](https://modelcontextprotocol.io) server, so AI clients that can run local MCP servers (Claude Desktop, Claude Code, Codex, Cursor, ...) can build and edit OST markdown files with tools instead of rewriting them by hand. It runs on your machine over stdio; nothing is hosted. The command is always `npx -y ost-builder mcp`.
+
+**Claude Desktop**: add it to `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "ost-builder": {
+      "command": "npx",
+      "args": ["-y", "ost-builder", "mcp"]
+    }
+  }
+}
+```
+
+**Claude Code**: `claude mcp add ost-builder -- npx -y ost-builder mcp`
+
+**Codex**: add to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.ost-builder]
+command = "npx"
+args = ["-y", "ost-builder", "mcp"]
+```
+
+**ChatGPT**: ChatGPT connects to remote MCP servers, so this local stdio server is not available there. Use the skill below (or paste the markdown into the web app) instead.
+
+Tools:
+
+- Local: `ost_create_tree`, `ost_get_tree`, `ost_add_node`, `ost_update_node`, `ost_move_node`, `ost_delete_node`, `ost_validate_tree`, `ost_share_link`
+- Cloud Library: `ost_library_list`, `ost_library_download`, `ost_library_upload`, `ost_library_set_access`
+
+The Library tools reuse the CLI login. Run `npx ost-builder auth login github` once in a terminal; the MCP server never handles your credentials itself. Files are only read and written when they end in `.md` or `.markdown`. Combine it with the skill below for best results.
+
 ## AI Skill for Claude and ChatGPT
 
 If you are using Claude or ChatGPT, you can use the `opportunity-solution-tree-builder` skill to generate an Opportunity Solution Tree from scratch.
