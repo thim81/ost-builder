@@ -38,14 +38,6 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
     return card.children.map((id) => tree.cards[id]).filter(Boolean) as OSTCard[];
   }, [card, tree.cards]);
 
-  if (!card) return null;
-
-  const childTypes = ALLOWED_CHILD_TYPES[card.type];
-  const canAddChildren = childTypes.length > 0;
-  const isExperimentParent = card.type === 'solution';
-  const useHorizontalExperiments = isExperimentParent && experimentLayout === 'horizontal';
-  const useVerticalExperiments = isExperimentParent && experimentLayout === 'vertical';
-
   const lineContainerRef = useRef<HTMLDivElement>(null);
   const firstChildRef = useRef<HTMLDivElement>(null);
   const lastChildRef = useRef<HTMLDivElement>(null);
@@ -109,6 +101,14 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
 
     return () => observer.disconnect();
   }, [children.length, layoutDirection, experimentLayout]);
+
+  if (!card) return null;
+
+  const childTypes = ALLOWED_CHILD_TYPES[card.type];
+  const canAddChildren = childTypes.length > 0;
+  const isExperimentParent = card.type === 'solution';
+  const useHorizontalExperiments = isExperimentParent && experimentLayout === 'horizontal';
+  const useVerticalExperiments = isExperimentParent && experimentLayout === 'vertical';
 
   const addButtons = childTypes.map((childType) => (
     <AddCardButton
