@@ -1006,3 +1006,45 @@ describe('sub-levels (sub-goals and sub-opportunities)', () => {
     expect(out).not.toMatch(/^#+ >/m);
   });
 });
+
+describe('sub-level format edge cases', () => {
+  it('keeps metrics on sub-goals', () => {
+    const tree = parseMarkdownToTree(`## G\n## > Sub\n- start: 1\n- current: 2\n- target: 3`);
+    const sub = tree.cards[tree.cards[tree.rootIds[0]].children[0]];
+    expect(sub.metrics).toEqual({ start: 1, current: 2, target: 3 });
+    expect(serializeTreeToMarkdown(tree)).toContain('## > [Outcome] Sub');
+  });
+
+  it('only treats > as a marker directly after the hashes', () => {
+    const tree = parseMarkdownToTree(`## G\n### [Opportunity] > not a marker\n### [Opportunity] B`);
+    const g = tree.cards[tree.rootIds[0]];
+    expect(g.children.map((id) => tree.cards[id].title)).toEqual(['> not a marker', 'B']);
+  });
+
+  it('does not treat >5 (no space) in a title as a marker', () => {
+    const tree = parseMarkdownToTree(`## G\n### >5 users churn`);
+    const g = tree.cards[tree.rootIds[0]];
+    expect(tree.cards[g.children[0]].title).toBe('>5 users churn');
+  });
+
+  it('survives a share-link roundtrip and keeps card IDs stable', () => {
+    const md = `## [Outcome] O\n### [Opportunity] A\n### > [Opportunity] A1\n#### [Solution] S\n`;
+    const tree = parseMarkdownToTree(md);
+    const ids = Object.keys(tree.cards);
+    const fragment = encodeMarkdownToUrlFragment(md, 'N', undefined, ids);
+    const decoded = decodeMarkdownFromUrlFragment(fragment);
+    expect(decoded?.markdown).toBe(md);
+    expect(decoded?.collapsedIds).toEqual(ids);
+    expect(Object.keys(parseMarkdownToTree(decoded!.markdown).cards)).toEqual(ids);
+  });
+
+  it('keeps IDs of unrelated cards stable when a sub-level is added elsewhere', () => {
+    const base = parseMarkdownToTree(`## O\n### A\n### B\n#### S`);
+    const withSub = parseMarkdownToTree(`## O\n### A\n### > A1\n### B\n#### S`);
+    const idOf = (t: OSTTree, title: string) =>
+      Object.values(t.cards).find((c) => c.title === title)!.id;
+    // A is unchanged; B moves to a later index so its id may change, A and O must not
+    expect(idOf(withSub, 'A')).toBe(idOf(base, 'A'));
+    expect(idOf(withSub, 'O')).toBe(idOf(base, 'O'));
+  });
+});
