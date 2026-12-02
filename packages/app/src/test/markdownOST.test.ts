@@ -916,3 +916,135 @@ describe('full workflow integration', () => {
     expect(countCardsByType(tree, 'experiment')).toBe(1);
   });
 });
+
+describe('sub-levels (sub-goals and sub-opportunities)', () => {
+  const titles = (tree: OSTTree, ids: string[]) => ids.map((id) => tree.cards[id].title);
+
+  it('nests a `>` opportunity under the preceding opportunity', () => {
+    const tree = parseMarkdownToTree(
+      `## [Outcome] O
+### [Opportunity] A
+### > [Opportunity] A1
+#### [Solution] S1
+### >> [Opportunity] A1a
+### [Opportunity] B`,
+    );
+    const outcome = getFirstCard(tree);
+    expect(titles(tree, outcome.children)).toEqual(['A', 'B']);
+    const a = tree.cards[outcome.children[0]];
+    expect(titles(tree, a.children)).toEqual(['A1']);
+    const a1 = tree.cards[a.children[0]];
+    expect(a1.type).toBe('opportunity');
+    expect(titles(tree, a1.children)).toEqual(['S1', 'A1a']);
+  });
+
+  it('nests sub-goals under outcomes and keeps opportunities with the right goal', () => {
+    const tree = parseMarkdownToTree(
+      `## [Outcome] Goal
+## > [Outcome] Sub-goal
+### [Opportunity] Opp`,
+    );
+    const goal = getFirstCard(tree);
+    expect(tree.rootIds).toHaveLength(1);
+    const sub = tree.cards[goal.children[0]];
+    expect(sub.type).toBe('outcome');
+    expect(titles(tree, sub.children)).toEqual(['Opp']);
+  });
+
+  it('works on unprefixed headings and ignores > on solutions', () => {
+    const tree = parseMarkdownToTree(`## O\n### A\n### > A1\n#### S\n#### > S2`);
+    const a = tree.cards[getFirstCard(tree).children[0]];
+    const a1 = tree.cards[a.children[0]];
+    expect(a1.type).toBe('opportunity');
+    expect(titles(tree, a1.children)).toEqual(['S', 'S2']);
+  });
+
+  it('attaches a skipped depth to the nearest shallower card', () => {
+    const tree = parseMarkdownToTree(`## O\n### A\n### >> A1`);
+    const a = tree.cards[getFirstCard(tree).children[0]];
+    expect(titles(tree, a.children)).toEqual(['A1']);
+  });
+
+  it('roundtrips sub-levels', () => {
+    const md = `## [Outcome] O
+## > [Outcome] Sub-goal
+### [Opportunity] A
+#### [Solution] S
+### > [Opportunity] A1
+### >> [Opportunity] A1a
+`;
+    const out = serializeTreeToMarkdown(parseMarkdownToTree(md));
+    expect(out.trim()).toBe(md.trim().replace(/\n(?=#)/g, '\n\n'));
+    const again = serializeTreeToMarkdown(parseMarkdownToTree(out));
+    expect(again).toBe(out);
+  });
+
+  it('writes solutions before sub-opportunities so they re-parse under the parent', () => {
+    const tree = parseMarkdownToTree(`## O\n### A\n### > A1\n#### S`);
+    const a = tree.cards[getFirstCard(tree).children[0]];
+    // simulate a solution added to A after A1 already exists
+    const sId = 'manual-solution';
+    tree.cards[sId] = {
+      id: sId,
+      type: 'solution',
+      title: 'Parent solution',
+      status: 'none',
+      parentId: a.id,
+      children: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    a.children.push(sId);
+
+    const reparsed = parseMarkdownToTree(serializeTreeToMarkdown(tree));
+    const a2 = reparsed.cards[reparsed.cards[reparsed.rootIds[0]].children[0]];
+    expect(titles(reparsed, a2.children)).toEqual(['Parent solution', 'A1']);
+  });
+
+  it('leaves legacy markdown without markers unchanged', () => {
+    const out = serializeTreeToMarkdown(parseMarkdownToTree(DEFAULT_OST_TEMPLATE));
+    expect(out).not.toMatch(/^#+ >/m);
+  });
+});
+
+describe('sub-level format edge cases', () => {
+  it('keeps metrics on sub-goals', () => {
+    const tree = parseMarkdownToTree(`## G\n## > Sub\n- start: 1\n- current: 2\n- target: 3`);
+    const sub = tree.cards[tree.cards[tree.rootIds[0]].children[0]];
+    expect(sub.metrics).toEqual({ start: 1, current: 2, target: 3 });
+    expect(serializeTreeToMarkdown(tree)).toContain('## > [Outcome] Sub');
+  });
+
+  it('only treats > as a marker directly after the hashes', () => {
+    const tree = parseMarkdownToTree(`## G\n### [Opportunity] > not a marker\n### [Opportunity] B`);
+    const g = tree.cards[tree.rootIds[0]];
+    expect(g.children.map((id) => tree.cards[id].title)).toEqual(['> not a marker', 'B']);
+  });
+
+  it('does not treat >5 (no space) in a title as a marker', () => {
+    const tree = parseMarkdownToTree(`## G\n### >5 users churn`);
+    const g = tree.cards[tree.rootIds[0]];
+    expect(tree.cards[g.children[0]].title).toBe('>5 users churn');
+  });
+
+  it('survives a share-link roundtrip and keeps card IDs stable', () => {
+    const md = `## [Outcome] O\n### [Opportunity] A\n### > [Opportunity] A1\n#### [Solution] S\n`;
+    const tree = parseMarkdownToTree(md);
+    const ids = Object.keys(tree.cards);
+    const fragment = encodeMarkdownToUrlFragment(md, 'N', undefined, ids);
+    const decoded = decodeMarkdownFromUrlFragment(fragment);
+    expect(decoded?.markdown).toBe(md);
+    expect(decoded?.collapsedIds).toEqual(ids);
+    expect(Object.keys(parseMarkdownToTree(decoded!.markdown).cards)).toEqual(ids);
+  });
+
+  it('keeps IDs of unrelated cards stable when a sub-level is added elsewhere', () => {
+    const base = parseMarkdownToTree(`## O\n### A\n### B\n#### S`);
+    const withSub = parseMarkdownToTree(`## O\n### A\n### > A1\n### B\n#### S`);
+    const idOf = (t: OSTTree, title: string) =>
+      Object.values(t.cards).find((c) => c.title === title)!.id;
+    // A is unchanged; B moves to a later index so its id may change, A and O must not
+    expect(idOf(withSub, 'A')).toBe(idOf(base, 'A'));
+    expect(idOf(withSub, 'O')).toBe(idOf(base, 'O'));
+  });
+});

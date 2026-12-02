@@ -96,7 +96,7 @@ function ShareLinkLoader() {
 
     // If decoding succeeded, clear the hash so we don't re-apply on refresh
     if (loaded && typeof window !== 'undefined') {
-      window.history.replaceState(null, '', location.pathname + location.search);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, [location.hash]);
 

@@ -73,10 +73,16 @@ export function CanvasSyncAction() {
   );
   const activeSourceKey = useMemo(
     () => getActiveLocalSnapshotSourceKey(),
+    // Deps beyond the closure are intentional: these read localStorage (external state), so they
+    // must recompute whenever the store changes or a sync finishes.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [markdown, projectName, collapsedCount, syncing],
   );
   const activeSnapshot = useMemo(
     () => (activeSourceKey ? findLocalSnapshotBySource(activeSourceKey) : null),
+    // Deps beyond the closure are intentional: these read localStorage (external state), so they
+    // must recompute whenever the store changes or a sync finishes.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [activeSourceKey, markdown, projectName, collapsedCount, syncing],
   );
   const activeCloudId = useMemo(
@@ -91,6 +97,8 @@ export function CanvasSyncAction() {
       settings: payload.settings,
       collapsedIds: payload.collapsedIds,
     });
+  // Recompute on store changes; getSharePayload reads fresh state.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [getSharePayload, markdown, projectName, collapsedCount, syncing]);
   const visualState = useMemo(
     () => getSyncVisualState(activeSnapshot, localPayloadHash, remotePayloadHash, remoteUpdatedAt),

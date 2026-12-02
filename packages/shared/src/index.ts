@@ -11,6 +11,7 @@ export {
   parseMarkdownToTree,
   serializeTreeToMarkdown,
   createDefaultMarkdown,
+  ALLOWED_CHILD_TYPES,
   encodeMarkdownToUrlFragment,
   decodeMarkdownFromUrlFragment,
 } from './lib/markdownOST.js';

@@ -3,7 +3,8 @@ import { useDroppable } from '@dnd-kit/core';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { OSTCard, CardType } from '@ost-builder/shared';
+import { ALLOWED_CHILD_TYPES } from '@ost-builder/shared';
+import type { OSTCard } from '@ost-builder/shared';
 import { useOSTStore } from '@/store/ostStore';
 import { OSTCard as OSTCardComponent } from './OSTCard';
 import { AddCardButton } from './AddCardButton';
@@ -13,13 +14,6 @@ interface TreeNodeProps {
   cardId: string;
   depth?: number;
 }
-
-const childTypeMap: Record<CardType, CardType> = {
-  outcome: 'opportunity',
-  opportunity: 'solution',
-  solution: 'experiment',
-  experiment: 'experiment', // Can't add children to experiments
-};
 
 export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
   const {
@@ -43,14 +37,6 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
     if (!card) return [];
     return card.children.map((id) => tree.cards[id]).filter(Boolean) as OSTCard[];
   }, [card, tree.cards]);
-
-  if (!card) return null;
-
-  const canAddChildren = card.type !== 'experiment';
-  const childType = childTypeMap[card.type];
-  const isExperimentParent = card.type === 'solution';
-  const useHorizontalExperiments = isExperimentParent && experimentLayout === 'horizontal';
-  const useVerticalExperiments = isExperimentParent && experimentLayout === 'vertical';
 
   const lineContainerRef = useRef<HTMLDivElement>(null);
   const firstChildRef = useRef<HTMLDivElement>(null);
@@ -116,9 +102,19 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
     return () => observer.disconnect();
   }, [children.length, layoutDirection, experimentLayout]);
 
-  const handleAddChild = () => {
-    addCard(childType, card.id);
-  };
+  if (!card) return null;
+
+  const childTypes = ALLOWED_CHILD_TYPES[card.type];
+  const canAddChildren = childTypes.length > 0;
+  const isExperimentParent = card.type === 'solution';
+  const useHorizontalExperiments = isExperimentParent && experimentLayout === 'horizontal';
+  const useVerticalExperiments = isExperimentParent && experimentLayout === 'vertical';
+
+  // One + button for the next level down; sub-levels are added from the card menu
+  const childType = childTypes[0];
+  const addButtons = (
+    <AddCardButton type={childType} onClick={() => addCard(childType, card.id)} size="sm" />
+  );
 
   return (
     <div className={cn('flex items-center', isHorizontal ? 'flex-row' : 'flex-col')}>
@@ -175,7 +171,7 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
                       isOver && 'bg-primary/10 ring-2 ring-primary/30',
                     )}
                   >
-                    <AddCardButton type={childType} onClick={handleAddChild} size="sm" />
+                    {addButtons}
                   </div>
                 )}
 
@@ -290,7 +286,7 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
                       isOver && 'bg-primary/10 ring-2 ring-primary/30',
                     )}
                   >
-                    <AddCardButton type={childType} onClick={handleAddChild} size="sm" />
+                    {addButtons}
                   </div>
                 )}
 

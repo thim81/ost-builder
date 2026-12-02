@@ -98,7 +98,11 @@ export function AccountMenuAction() {
           {loading
             ? 'Checking account...'
             : user
-              ? `Welcome ${user.name}` || `Welcome ${user.email}` || 'Signed in'
+              ? user.name
+                ? `Welcome ${user.name}`
+                : user.email
+                  ? `Welcome ${user.email}`
+                  : 'Signed in'
               : 'Not signed in'}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

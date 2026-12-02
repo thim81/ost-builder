@@ -16,3 +16,5 @@ coverage
 .agents
 .vite
 .ost-library.json
+/.mcp.json
+/skills-lock.json

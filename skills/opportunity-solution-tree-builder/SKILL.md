@@ -1,6 +1,6 @@
 ---
 name: opportunity-solution-tree-builder
-description: Create and edit Opportunity Solution Trees (OST) in ost-builder Markdown. Use when users ask how to create an Opportunity Solution Trees, format OST Markdown, convert a tree to Markdown, validate headings/status/metrics syntax, or troubleshoot why ost-builder is not parsing a tree correctly.
+description: Create and edit Opportunity Solution Trees (OST) in ost-builder Markdown. Use when users ask how to create an Opportunity Solution Trees, format OST Markdown, convert a tree to Markdown, nest sub-goals or sub-opportunities, validate headings/status/metrics syntax, or troubleshoot why ost-builder is not parsing a tree correctly.
 ---
 
 # Opportunity Solution Tree Builder
@@ -14,6 +14,12 @@ Use these heading levels and prefixes:
 - `### [Opportunity]` for opportunities
 - `#### [Solution]` for solutions
 - `##### [Experiment]` for experiments
+
+Optional sub-levels (outcomes and opportunities only): keep the same heading level and add one `>` per extra depth after the hashes:
+- `## > [Outcome]` for a sub-goal
+- `### > [Opportunity]` for a sub-opportunity (`### >> [Opportunity]` nests one level deeper)
+
+Full nesting rules: `references/ost-markdown.md`.
 
 Optional status suffix (end of heading): `@on-track | @at-risk | @next | @done | @none`
 
@@ -34,6 +40,7 @@ To visualize an OST, open `https://ost-builder.trinixlabs.dev/` and either:
 - One card per heading line.
 - Description text goes on the lines immediately below a heading.
 - Keep child cards nested by heading level (Outcome > Opportunity > Solution > Experiment).
+- Nest an opportunity under an opportunity with `>` markers, never by changing its heading level. Write a parent's solutions before its sub-opportunities (see the reference).
 - Use blank lines between cards for readability.
 - Status must appear at the very end of the heading line.
 - Metrics are only read for Outcome cards.
@@ -52,6 +59,21 @@ Reduce friction in the flow.
 
 ##### [Experiment] Test motivational copy variants
 ```
+
+## Example (Sub-Goals and Sub-Opportunities)
+```markdown
+## [Outcome] Grow MAU to 120k
+## > [Outcome] Improve activation to 40%
+
+### [Opportunity] Users churn early
+#### [Solution] Welcome email series
+### > [Opportunity] Onboarding is confusing
+#### [Solution] Guided tour
+##### [Experiment] Tour vs. no tour
+### >> [Opportunity] Step 3 has high drop-off
+### > [Opportunity] No habit loop
+```
+Here `Users churn early` has the solution `Welcome email series` and two sub-opportunities; `Onboarding is confusing` has the solution `Guided tour` and the sub-opportunity `Step 3 has high drop-off`. Both opportunities belong to the sub-goal `Improve activation to 40%`.
 
 ## Example (Full Tree)
 ```markdown

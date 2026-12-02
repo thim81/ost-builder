@@ -20,6 +20,16 @@ import { encodeStringToUrlFragment, decodeStringFromUrlFragment } from './urlEnc
  *
  * ##### [Experiment] Title @status
  * Description text here
+ *
+ * Sub-levels (outcomes and opportunities only): the heading level keeps
+ * classifying the type; one `>` per extra depth after the hashes nests a card
+ * under the preceding card of the same type.
+ *
+ * ## [Outcome] Grow MAU
+ * ## > [Outcome] Sub-goal
+ * ### [Opportunity] Users churn early
+ * ### > [Opportunity] Sub-opportunity
+ * #### [Solution] Belongs to the sub-opportunity above it
  */
 
 const TYPE_PREFIXES: Record<CardType, string> = {
@@ -51,6 +61,19 @@ const STATUS_MAP: Record<string, CardStatus> = {
   none: 'none',
 };
 
+/**
+ * Which child types a card type may contain. Outcomes and opportunities may
+ * nest under their own type (sub-goals / sub-opportunities).
+ */
+export const ALLOWED_CHILD_TYPES: Record<CardType, CardType[]> = {
+  outcome: ['opportunity', 'outcome'],
+  opportunity: ['solution', 'opportunity'],
+  solution: ['experiment'],
+  experiment: [],
+};
+
+const SUB_LEVEL_TYPES: ReadonlySet<CardType> = new Set<CardType>(['outcome', 'opportunity']);
+
 interface ParsedCard {
   id: string;
   type: CardType;
@@ -63,6 +86,7 @@ interface ParsedCard {
     target: number;
   };
   level: number;
+  subDepth: number;
 }
 
 function parseHeadingLine(line: string): { level: number; content: string } | null {
@@ -75,6 +99,14 @@ function parseCardHeading(
   content: string,
   level: number,
 ): Omit<ParsedCard, 'level' | 'description' | 'metrics'> | null {
+  // Optional sub-level marker: one `>` per extra depth, e.g. `### > [Opportunity] Title`
+  let subDepth = 0;
+  const subMatch = content.match(/^(>+)\s+/);
+  if (subMatch) {
+    subDepth = subMatch[1].length;
+    content = content.slice(subMatch[0].length);
+  }
+
   // Match: [Type] Title @status or [Type] Title (legacy {#id} is ignored)
   const typeMatch = content.match(/^\[(Outcome|Opportunity|Solution|Experiment)\]\s+/i);
   let type: CardType | null = null;
@@ -110,6 +142,7 @@ function parseCardHeading(
     type,
     title,
     status,
+    subDepth: SUB_LEVEL_TYPES.has(type) ? subDepth : 0,
   };
 }
 
@@ -152,7 +185,8 @@ export function parseMarkdownToTree(markdown: string): OSTTree {
     rootIds: [],
   };
 
-  const parentStack: { id: string; level: number; path: string; childCount: number }[] = [];
+  const parentStack: { id: string; level: number; subDepth: number; path: string; childCount: number }[] =
+    [];
   let rootCount = 0;
   let currentCard: ParsedCard | null = null;
   let contentLines: string[] = [];
@@ -176,11 +210,13 @@ export function parseMarkdownToTree(markdown: string): OSTTree {
     const description = descriptionLines.join('\n').trim() || undefined;
     const metrics = currentCard.type === 'outcome' ? parseMetrics(metricsLines) : undefined;
 
-    // Find parent based on heading level
-    while (
-      parentStack.length > 0 &&
-      parentStack[parentStack.length - 1].level >= currentCard.level
-    ) {
+    // Find parent based on heading level, then sub-depth (`>` markers)
+    while (parentStack.length > 0) {
+      const top = parentStack[parentStack.length - 1];
+      const topIsShallower =
+        top.level < currentCard.level ||
+        (top.level === currentCard.level && top.subDepth < currentCard.subDepth);
+      if (topIsShallower) break;
       parentStack.pop();
     }
     const parentEntry = parentStack.length > 0 ? parentStack[parentStack.length - 1] : null;
@@ -221,6 +257,7 @@ export function parseMarkdownToTree(markdown: string): OSTTree {
     parentStack.push({
       id: card.id,
       level: currentCard.level,
+      subDepth: currentCard.subDepth,
       path,
       childCount: 0,
     });
@@ -257,14 +294,15 @@ export function serializeTreeToMarkdown(tree: OSTTree, name?: string): string {
     lines.push('');
   }
 
-  const serializeCard = (cardId: string) => {
+  const serializeCard = (cardId: string, subDepth = 0) => {
     const card = tree.cards[cardId];
     if (!card) return;
 
     const level = HEADING_LEVELS[card.type];
     const prefix = TYPE_PREFIXES[card.type];
     const statusSuffix = card.status && card.status !== 'none' ? ` @${card.status}` : '';
-    const heading = `${'#'.repeat(level)} ${prefix} ${card.title}${statusSuffix}`;
+    const subMarker = subDepth > 0 ? `${'>'.repeat(subDepth)} ` : '';
+    const heading = `${'#'.repeat(level)} ${subMarker}${prefix} ${card.title}${statusSuffix}`;
 
     lines.push(heading);
 
@@ -280,9 +318,18 @@ export function serializeTreeToMarkdown(tree: OSTTree, name?: string): string {
 
     lines.push('');
 
-    // Serialize children
-    for (const childId of card.children) {
-      serializeCard(childId);
+    // Same-type children (sub-goals / sub-opportunities) go last: a following
+    // lower-level card would otherwise re-parse as a child of the sub-card.
+    const nestsSameType = SUB_LEVEL_TYPES.has(card.type);
+    const isSameType = (childId: string) => tree.cards[childId]?.type === card.type;
+    const ordered = nestsSameType
+      ? [
+          ...card.children.filter((id) => !isSameType(id)),
+          ...card.children.filter((id) => isSameType(id)),
+        ]
+      : card.children;
+    for (const childId of ordered) {
+      serializeCard(childId, nestsSameType && isSameType(childId) ? subDepth + 1 : 0);
     }
   };
 
