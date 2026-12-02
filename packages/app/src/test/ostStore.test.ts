@@ -109,3 +109,67 @@ describe('store: addCard under sub-levels', () => {
     expect(md).toMatch(/^### > \[Opportunity\] Sub-opp 2$/m);
   });
 });
+
+describe('store: convertToSub', () => {
+  const convert = (title: string) => useOSTStore.getState().convertToSub(find(title).id);
+
+  it('nests an opportunity under its previous same-type sibling, keeping its children', () => {
+    useOSTStore.getState().setMarkdown('## G\n### A\n### B\n#### S\n');
+    convert('B');
+    expect(parentTitle('B')).toBe('A');
+    expect(parentTitle('S')).toBe('B');
+    expect(useOSTStore.getState().markdown).toMatch(/^### > \[Opportunity\] B$/m);
+  });
+
+  it('skips siblings of other types when finding the previous one', () => {
+    useOSTStore.getState().setMarkdown('## G\n### A\n#### S\n### B\n');
+    convert('B');
+    expect(parentTitle('B')).toBe('A');
+  });
+
+  it('nests a root outcome under the previous root outcome', () => {
+    useOSTStore.getState().setMarkdown('## G1\n## G2\n');
+    convert('G2');
+    expect(parentTitle('G2')).toBe('G1');
+    expect(useOSTStore.getState().tree.rootIds).toHaveLength(1);
+  });
+
+  it('does nothing for the first sibling or for solutions', () => {
+    useOSTStore.getState().setMarkdown('## G\n### A\n#### S1\n#### S2\n');
+    const before = useOSTStore.getState().markdown;
+    convert('A');
+    convert('S2');
+    expect(useOSTStore.getState().markdown).toBe(before);
+  });
+});
+
+describe('store: convertToRegular', () => {
+  const convertBack = (title: string) => useOSTStore.getState().convertToRegular(find(title).id);
+
+  it('moves a sub-opportunity to sit right after its parent', () => {
+    useOSTStore.getState().setMarkdown('## G\n### A\n### > A1\n#### S\n### B\n');
+    convertBack('A1');
+    expect(parentTitle('A1')).toBe('G');
+    expect(parentTitle('S')).toBe('A1');
+    const g = find('G');
+    const order = g.children.map((id) => useOSTStore.getState().tree.cards[id].title);
+    expect(order).toEqual(['A', 'A1', 'B']);
+    expect(useOSTStore.getState().markdown).not.toMatch(/^### >/m);
+  });
+
+  it('moves a sub-goal to the root after its parent, and roundtrips with convertToSub', () => {
+    useOSTStore.getState().setMarkdown('## G1\n## > Sub\n## G2\n');
+    convertBack('Sub');
+    const { tree } = useOSTStore.getState();
+    expect(tree.rootIds.map((id) => tree.cards[id].title)).toEqual(['G1', 'Sub', 'G2']);
+    useOSTStore.getState().convertToSub(find('Sub').id);
+    expect(parentTitle('Sub')).toBe('G1');
+  });
+
+  it('does nothing for a card that is not a sub-level', () => {
+    useOSTStore.getState().setMarkdown('## G\n### A\n');
+    const before = useOSTStore.getState().markdown;
+    convertBack('A');
+    expect(useOSTStore.getState().markdown).toBe(before);
+  });
+});

@@ -110,15 +110,11 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
   const useHorizontalExperiments = isExperimentParent && experimentLayout === 'horizontal';
   const useVerticalExperiments = isExperimentParent && experimentLayout === 'vertical';
 
-  const addButtons = childTypes.map((childType) => (
-    <AddCardButton
-      key={childType}
-      type={childType}
-      onClick={() => addCard(childType, card.id)}
-      size="sm"
-      isSub={childType === card.type}
-    />
-  ));
+  // One + button for the next level down; sub-levels are added from the card menu
+  const childType = childTypes[0];
+  const addButtons = (
+    <AddCardButton type={childType} onClick={() => addCard(childType, card.id)} size="sm" />
+  );
 
   return (
     <div className={cn('flex items-center', isHorizontal ? 'flex-row' : 'flex-col')}>

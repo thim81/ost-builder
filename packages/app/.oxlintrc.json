@@ -26,5 +26,15 @@
     "typescript/no-unused-vars": "off",
     "react/set-state-in-effect": "off",
     "react/purity": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/components/ui/**"
+      ],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    }
+  ]
 }

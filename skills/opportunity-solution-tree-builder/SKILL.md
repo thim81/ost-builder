@@ -1,6 +1,6 @@
 ---
 name: opportunity-solution-tree-builder
-description: Create and edit Opportunity Solution Trees (OST) in ost-builder Markdown. Use when users ask how to create an Opportunity Solution Trees, format OST Markdown, convert a tree to Markdown, validate headings/status/metrics syntax, or troubleshoot why ost-builder is not parsing a tree correctly.
+description: Create and edit Opportunity Solution Trees (OST) in ost-builder Markdown. Use when users ask how to create an Opportunity Solution Trees, format OST Markdown, convert a tree to Markdown, nest sub-goals or sub-opportunities, validate headings/status/metrics syntax, or troubleshoot why ost-builder is not parsing a tree correctly.
 ---
 
 # Opportunity Solution Tree Builder
@@ -15,9 +15,11 @@ Use these heading levels and prefixes:
 - `#### [Solution]` for solutions
 - `##### [Experiment]` for experiments
 
-Optional sub-levels (outcomes and opportunities only): keep the same heading level and add one `>` per extra depth after the hashes. A card with `>` nests under the nearest preceding card of the same type:
+Optional sub-levels (outcomes and opportunities only): keep the same heading level and add one `>` per extra depth after the hashes:
 - `## > [Outcome]` for a sub-goal
 - `### > [Opportunity]` for a sub-opportunity (`### >> [Opportunity]` nests one level deeper)
+
+Full nesting rules: `references/ost-markdown.md`.
 
 Optional status suffix (end of heading): `@on-track | @at-risk | @next | @done | @none`
 
@@ -38,9 +40,7 @@ To visualize an OST, open `https://ost-builder.trinixlabs.dev/` and either:
 - One card per heading line.
 - Description text goes on the lines immediately below a heading.
 - Keep child cards nested by heading level (Outcome > Opportunity > Solution > Experiment).
-- The heading level sets the type; `>` markers only set depth within that type. Never change the heading level to nest an opportunity under an opportunity.
-- A card belongs to the nearest preceding card with a shallower level (or same level and fewer `>`). Write a parent's solutions before its sub-opportunities, otherwise they attach to the last sub-opportunity.
-- Only Outcome and Opportunity accept `>`; it is ignored on Solution and Experiment.
+- Nest an opportunity under an opportunity with `>` markers, never by changing its heading level. Write a parent's solutions before its sub-opportunities (see the reference).
 - Use blank lines between cards for readability.
 - Status must appear at the very end of the heading line.
 - Metrics are only read for Outcome cards.

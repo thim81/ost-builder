@@ -38,6 +38,10 @@ interface OSTStore {
   updateCard: (id: string, updates: Partial<OSTCard>) => void;
   deleteCard: (id: string) => void;
   moveCard: (cardId: string, newParentId: string | null) => void;
+  /** Nest a card under its previous sibling of the same type (sub-goal / sub-opportunity). */
+  convertToSub: (cardId: string) => void;
+  /** Move a sub-goal / sub-opportunity out to sit right after its parent (inverse of convertToSub). */
+  convertToRegular: (cardId: string) => void;
   copyCard: (cardId: string) => string | null;
   copyCardWithChildren: (cardId: string) => string | null;
 
@@ -293,6 +297,63 @@ export const useOSTStore = create<OSTStore>()(
           return {
             tree: newTree,
             markdown: newMarkdown,
+          };
+        });
+      },
+
+      convertToSub: (cardId) => {
+        const { tree } = get();
+        const card = tree.cards[cardId];
+        if (!card || !ALLOWED_CHILD_TYPES[card.type].includes(card.type)) return;
+
+        const siblings = card.parentId ? (tree.cards[card.parentId]?.children ?? []) : tree.rootIds;
+        const previous = siblings
+          .slice(0, siblings.indexOf(cardId))
+          .reverse()
+          .find((id) => tree.cards[id]?.type === card.type);
+        if (!previous) return;
+
+        get().moveCard(cardId, previous);
+      },
+
+      convertToRegular: (cardId) => {
+        set((state) => {
+          const card = state.tree.cards[cardId];
+          const parent = card?.parentId ? state.tree.cards[card.parentId] : undefined;
+          if (!card || !parent || parent.type !== card.type) return state;
+
+          const grandparent = parent.parentId ? state.tree.cards[parent.parentId] : undefined;
+          if (grandparent && !ALLOWED_CHILD_TYPES[grandparent.type].includes(card.type)) {
+            return state;
+          }
+
+          const insertAfter = (ids: string[], afterId: string) => {
+            const index = ids.indexOf(afterId);
+            const next = [...ids];
+            next.splice(index + 1, 0, cardId);
+            return next;
+          };
+
+          const cards = { ...state.tree.cards };
+          cards[parent.id] = {
+            ...parent,
+            children: parent.children.filter((id) => id !== cardId),
+          };
+          let rootIds = state.tree.rootIds;
+          if (grandparent) {
+            cards[grandparent.id] = {
+              ...grandparent,
+              children: insertAfter(grandparent.children, parent.id),
+            };
+          } else {
+            rootIds = insertAfter(rootIds, parent.id);
+          }
+          cards[cardId] = { ...card, parentId: grandparent ? grandparent.id : null, updatedAt: new Date() };
+
+          const newTree = { ...state.tree, cards, rootIds };
+          return {
+            tree: newTree,
+            markdown: serializeTreeToMarkdown(newTree, state.projectName),
           };
         });
       },

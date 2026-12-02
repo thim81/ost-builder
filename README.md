@@ -11,6 +11,7 @@ Live demo: [https://ost-builder.trinixlabs.dev](https://ost-builder.trinixlabs.d
 ## Features
 
 - Markdown‑first editing with instant tree visualization
+- Sub-goals and sub-opportunities, nested with `>` markers (e.g. `### > [Opportunity] Title`)
 - Shareable links (no account required)
 - Export to PNG
 - Works well with AI assistants & LLMs like Claude and ChatGPT
