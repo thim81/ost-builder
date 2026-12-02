@@ -20,6 +20,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
+    "lint": "oxlint .",
     "test": "echo \"no tests\"",
     "release": "npm run build && npm publish --access public"
   },

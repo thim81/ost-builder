@@ -68,7 +68,9 @@ export function mapAccessInput(value: string | boolean | undefined): ShareVisibi
 
 export function sanitizeFileName(value: string): string {
   const cleaned = (value || 'ost')
-    .replace(/[<>:\"/\\|?*\u0000-\u001F]/g, '')
+    // Control characters are intentionally stripped from file names.
+    // oxlint-disable-next-line no-control-regex
+    .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return 'ost';
