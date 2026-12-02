@@ -50,9 +50,55 @@ export function renderTree({ tree, name }: LoadedTree): string {
   return serializeTreeToMarkdown(tree, name);
 }
 
+const CARD_HEADING = /^#{2,5}\s/;
+
+/** Everything before the first card heading (title line, intro prose, ...). */
+export function splitPreamble(markdown: string): string {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const first = lines.findIndex((line) => CARD_HEADING.test(line));
+  return (first === -1 ? lines : lines.slice(0, first)).join('\n');
+}
+
+/** Render the tree, keeping the original preamble (title + intro text) verbatim. */
+export function renderTreeWithPreamble(loaded: LoadedTree, preamble: string): string {
+  const body = serializeTreeToMarkdown(loaded.tree);
+  return preamble.trim() ? `${preamble.trimEnd()}\n\n${body}` : body;
+}
+
+/** Non-empty lines only: blank-line layout is cosmetic, text is not. */
+const contentLines = (md: string) =>
+  md
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim() !== '');
+
+/** True when re-rendering the untouched file would change more than whitespace (content would be lost). */
+export function isLossyRewrite(source: string): boolean {
+  const loaded = loadTree(source);
+  const rewritten = renderTreeWithPreamble(loaded, splitPreamble(source));
+  const before = contentLines(source);
+  const after = contentLines(rewritten);
+  return before.length !== after.length || before.some((line, i) => line !== after[i]);
+}
+
 function cleanTitle(title: string): string {
   const value = title.replace(/\s+/g, ' ').trim();
   if (!value) throw new Error('Title must not be empty.');
+  return value;
+}
+
+/** Card titles are written into a heading line, where the parser reads `@status` and `{#id}`. */
+function cleanCardTitle(title: string): string {
+  const value = cleanTitle(title);
+  if (/@(on-track|at-risk|next|done|none)$/i.test(value)) {
+    throw new Error(
+      `Title "${value}" ends with a status tag (@on-track, @at-risk, @next, @done, @none), which would be read as the status. Reword the title and set the status with the status field.`,
+    );
+  }
+  if (/\{#[^}]*\}/.test(value)) {
+    throw new Error(`Title "${value}" contains "{#...}", which is reserved for ids. Reword the title.`);
+  }
   return value;
 }
 
@@ -63,6 +109,11 @@ function cleanDescription(description: string | undefined): string | undefined {
   if (value.split('\n').some((line) => /^#{1,6}\s/.test(line))) {
     throw new Error(
       'Description lines must not start with "#" (they would be parsed as new cards). Use plain text or bullet lists.',
+    );
+  }
+  if (value.split('\n').some((line) => /^-\s*(start|current|target):/i.test(line))) {
+    throw new Error(
+      'Description lines must not look like metrics ("- start:", "- current:", "- target:"): they would be read as outcome metrics or dropped. Use the metrics field, or reword the line.',
     );
   }
   return value;
@@ -168,7 +219,7 @@ export function addNode(
     index?: number;
   },
 ): OSTCard {
-  const title = cleanTitle(input.title);
+  const title = cleanCardTitle(input.title);
   const description = cleanDescription(input.description);
   assertMetricsAllowed(input.type, input.metrics);
 
@@ -209,7 +260,7 @@ export function updateNode(
   },
 ): OSTCard {
   const card = resolveRef(tree, ref);
-  if (patch.title !== undefined) card.title = cleanTitle(patch.title);
+  if (patch.title !== undefined) card.title = cleanCardTitle(patch.title);
   if (patch.description !== undefined) {
     card.description = patch.description === null ? undefined : cleanDescription(patch.description);
   }

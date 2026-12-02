@@ -1048,3 +1048,12 @@ describe('sub-level format edge cases', () => {
     expect(idOf(withSub, 'O')).toBe(idOf(base, 'O'));
   });
 });
+
+describe('negative metrics', () => {
+  it('parses and serializes negative and decimal metrics', () => {
+    const md = '## [Outcome] Goal\n- start: -5\n- current: -2.5\n- target: 10\n';
+    const tree = parseMarkdownToTree(md);
+    expect(getFirstCard(tree).metrics).toEqual({ start: -5, current: -2.5, target: 10 });
+    expect(serializeTreeToMarkdown(tree)).toContain('- start: -5');
+  });
+});
