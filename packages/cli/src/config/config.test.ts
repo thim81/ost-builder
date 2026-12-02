@@ -47,7 +47,10 @@ describe('file mapping (.ost-library.json)', () => {
   it('ignores a corrupted or wrong-version mapping file', () => {
     fs.writeFileSync(path.join(dir, '.ost-library.json'), '{not json');
     expect(loadMapping(dir).files).toEqual({});
-    fs.writeFileSync(path.join(dir, '.ost-library.json'), JSON.stringify({ version: 2, files: {} }));
+    fs.writeFileSync(
+      path.join(dir, '.ost-library.json'),
+      JSON.stringify({ version: 2, files: {} }),
+    );
     expect(loadMapping(dir).files).toEqual({});
   });
 });

@@ -4,7 +4,14 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { addNode, createTree, isLossyRewrite, loadTree, renderTree, updateNode } from './treeOps.js';
+import {
+  addNode,
+  createTree,
+  isLossyRewrite,
+  loadTree,
+  renderTree,
+  updateNode,
+} from './treeOps.js';
 import { buildServer } from './server/index.js';
 
 const reload = (loaded: ReturnType<typeof loadTree>) => loadTree(renderTree(loaded));
@@ -67,7 +74,9 @@ Appendix text
     fs.writeFileSync(file(), canonical);
     await addOpp();
     const after = fs.readFileSync(file(), 'utf8');
-    expect(after.startsWith('# My tree\n\nIntro paragraph about this tree.\n\n## [Outcome] Goal')).toBe(true);
+    expect(
+      after.startsWith('# My tree\n\nIntro paragraph about this tree.\n\n## [Outcome] Goal'),
+    ).toBe(true);
     expect(after).toContain('### [Opportunity] Second opp');
   });
 
@@ -110,11 +119,16 @@ describe('descriptions are never silently altered', () => {
   it('rejects metric-looking lines on add and update', () => {
     const loaded = fresh();
     expect(() =>
-      addNode(loaded.tree, { type: 'opportunity', title: 'Opp', parent: 'Goal', description: 'Note\n- target: 5' }),
+      addNode(loaded.tree, {
+        type: 'opportunity',
+        title: 'Opp',
+        parent: 'Goal',
+        description: 'Note\n- target: 5',
+      }),
     ).toThrow(/metrics/i);
-    expect(() =>
-      updateNode(loaded.tree, 'Goal', { description: '- Current: 3' }),
-    ).toThrow(/metrics/i);
+    expect(() => updateNode(loaded.tree, 'Goal', { description: '- Current: 3' })).toThrow(
+      /metrics/i,
+    );
     expect(Object.keys(loaded.tree.cards)).toHaveLength(1);
   });
 
@@ -132,17 +146,26 @@ describe('descriptions are never silently altered', () => {
   });
 
   it('keeps real metrics on outcomes', () => {
-    const loaded = loadTree(createTree({ name: 'T', outcome: 'Goal', metrics: { start: 1, current: 2, target: 3 } }));
-    expect(cardByTitle(reload(loaded), 'Goal')?.metrics).toEqual({ start: 1, current: 2, target: 3 });
+    const loaded = loadTree(
+      createTree({ name: 'T', outcome: 'Goal', metrics: { start: 1, current: 2, target: 3 } }),
+    );
+    expect(cardByTitle(reload(loaded), 'Goal')?.metrics).toEqual({
+      start: 1,
+      current: 2,
+      target: 3,
+    });
   });
 });
 
 describe('titles are never silently reinterpreted', () => {
-  it.each(['Ship @done', 'Ship @next', 'Ship @AT-RISK', 'Fix {#abc} bug'])('rejects "%s"', (title) => {
-    const loaded = fresh();
-    expect(() => addNode(loaded.tree, { type: 'opportunity', title, parent: 'Goal' })).toThrow();
-    expect(() => updateNode(loaded.tree, 'Goal', { title })).toThrow();
-  });
+  it.each(['Ship @done', 'Ship @next', 'Ship @AT-RISK', 'Fix {#abc} bug'])(
+    'rejects "%s"',
+    (title) => {
+      const loaded = fresh();
+      expect(() => addNode(loaded.tree, { type: 'opportunity', title, parent: 'Goal' })).toThrow();
+      expect(() => updateNode(loaded.tree, 'Goal', { title })).toThrow();
+    },
+  );
 
   it('allows status words that are not a trailing tag, and keeps them as written', () => {
     const loaded = fresh();

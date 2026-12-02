@@ -14,10 +14,21 @@ afterEach(async () => {
   await running.close();
 });
 
-const rawRequest = (opts: { method?: string; path?: string; headers?: Record<string, string>; body?: string }) =>
+const rawRequest = (opts: {
+  method?: string;
+  path?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}) =>
   new Promise<{ status: number; body: string }>((resolve, reject) => {
     const req = http.request(
-      { host: '127.0.0.1', port: running.port, method: opts.method ?? 'POST', path: opts.path ?? '/mcp', headers: opts.headers },
+      {
+        host: '127.0.0.1',
+        port: running.port,
+        method: opts.method ?? 'POST',
+        path: opts.path ?? '/mcp',
+        headers: opts.headers,
+      },
       (res) => {
         let body = '';
         res.on('data', (d) => (body += d));
@@ -32,9 +43,16 @@ const initialize = JSON.stringify({
   jsonrpc: '2.0',
   id: 1,
   method: 'initialize',
-  params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } },
+  params: {
+    protocolVersion: '2025-03-26',
+    capabilities: {},
+    clientInfo: { name: 't', version: '1' },
+  },
 });
-const mcpHeaders = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
+const mcpHeaders = {
+  'Content-Type': 'application/json',
+  Accept: 'application/json, text/event-stream',
+};
 
 describe('MCP over HTTP', () => {
   it('binds to 127.0.0.1 and serves the tools through a real MCP client', async () => {
@@ -54,12 +72,18 @@ describe('MCP over HTTP', () => {
   });
 
   it('rejects requests whose Host is not a local name (DNS rebinding)', async () => {
-    const res = await rawRequest({ headers: { ...mcpHeaders, Host: 'evil.example.com' }, body: initialize });
+    const res = await rawRequest({
+      headers: { ...mcpHeaders, Host: 'evil.example.com' },
+      body: initialize,
+    });
     expect(res.status).toBe(403);
   });
 
   it('rejects requests from a non-local browser Origin', async () => {
-    const res = await rawRequest({ headers: { ...mcpHeaders, Origin: 'https://evil.example.com' }, body: initialize });
+    const res = await rawRequest({
+      headers: { ...mcpHeaders, Origin: 'https://evil.example.com' },
+      body: initialize,
+    });
     expect(res.status).toBe(403);
   });
 
@@ -73,6 +97,8 @@ describe('MCP over HTTP', () => {
 
   it('only serves POST on /mcp', async () => {
     expect((await rawRequest({ method: 'GET', headers: mcpHeaders })).status).toBe(405);
-    expect((await rawRequest({ path: '/other', headers: mcpHeaders, body: initialize })).status).toBe(404);
+    expect(
+      (await rawRequest({ path: '/other', headers: mcpHeaders, body: initialize })).status,
+    ).toBe(404);
   });
 });

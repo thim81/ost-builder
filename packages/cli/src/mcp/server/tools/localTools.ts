@@ -36,13 +36,23 @@ export function registerLocalTools(server: McpServer): void {
         'Create a new Opportunity Solution Tree with a single top-level outcome. Optionally write it to a .md file. Then use ost_add_node to add opportunities, solutions and experiments.',
       inputSchema: {
         name: z.string().describe('Name of the tree (becomes the "# Title" line).'),
-        outcome: z.string().describe('Title of the top-level outcome (the desired business/product outcome).'),
+        outcome: z
+          .string()
+          .describe('Title of the top-level outcome (the desired business/product outcome).'),
         description: z.string().optional(),
         metrics: metricsSchema.optional(),
         file: z.string().optional().describe(`${FILE_HELP} Omit to just return the markdown.`),
-        overwrite: z.boolean().optional().describe('Allow overwriting an existing file. Default false.'),
+        overwrite: z
+          .boolean()
+          .optional()
+          .describe('Allow overwriting an existing file. Default false.'),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
     },
     safe(({ name, outcome, description, metrics, file, overwrite }) => {
       const markdown = createTree({ name, outcome, description, metrics });
@@ -81,9 +91,19 @@ export function registerLocalTools(server: McpServer): void {
         description: z.string().optional().describe('Plain text; lines must not start with "#".'),
         status: statusSchema.optional().describe('on-track | at-risk | next | done | none'),
         metrics: metricsSchema.optional(),
-        index: z.number().int().min(0).optional().describe('Position among siblings. Default: append.'),
+        index: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe('Position among siblings. Default: append.'),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
     },
     safe((args) =>
       edit(args, ({ tree }) => {
@@ -105,7 +125,8 @@ export function registerLocalTools(server: McpServer): void {
     'ost_update_node',
     {
       title: 'Update OST node',
-      description: 'Change a node\'s title, description, status or (outcome) metrics. Pass null to clear description/metrics.',
+      description:
+        "Change a node's title, description, status or (outcome) metrics. Pass null to clear description/metrics.",
       inputSchema: {
         ...sourceShape,
         node: z.string().describe(REF_HELP),
@@ -114,7 +135,12 @@ export function registerLocalTools(server: McpServer): void {
         status: statusSchema.optional(),
         metrics: metricsSchema.nullable().optional(),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
     safe((args) =>
       edit(args, ({ tree }) => {
@@ -139,9 +165,19 @@ export function registerLocalTools(server: McpServer): void {
         ...sourceShape,
         node: z.string().describe(REF_HELP),
         newParent: z.string().optional().describe(REF_HELP),
-        index: z.number().int().min(0).optional().describe('Position among the new siblings. Default: append.'),
+        index: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe('Position among the new siblings. Default: append.'),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
     },
     safe((args) =>
       edit(args, ({ tree }) => {
@@ -155,9 +191,15 @@ export function registerLocalTools(server: McpServer): void {
     'ost_delete_node',
     {
       title: 'Delete OST node',
-      description: 'Delete a node AND its entire subtree. Confirm with the user before deleting more than a single leaf.',
+      description:
+        'Delete a node AND its entire subtree. Confirm with the user before deleting more than a single leaf.',
       inputSchema: { ...sourceShape, node: z.string().describe(REF_HELP) },
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
     },
     safe((args) =>
       edit(args, ({ tree }) => {
@@ -195,7 +237,11 @@ export function registerLocalTools(server: McpServer): void {
         'Build a link that opens the tree in the OST Builder web app. The tree is encoded in the URL fragment, so nothing is uploaded. Very large trees produce long links; use ost_library_upload for those.',
       inputSchema: {
         ...sourceShape,
-        shareBase: z.string().url().optional().describe(`Web app base URL. Default ${DEFAULT_SHARE_BASE}`),
+        shareBase: z
+          .string()
+          .url()
+          .optional()
+          .describe(`Web app base URL. Default ${DEFAULT_SHARE_BASE}`),
         name: z.string().optional().describe('Override the tree name.'),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },

@@ -97,7 +97,9 @@ function cleanCardTitle(title: string): string {
     );
   }
   if (/\{#[^}]*\}/.test(value)) {
-    throw new Error(`Title "${value}" contains "{#...}", which is reserved for ids. Reword the title.`);
+    throw new Error(
+      `Title "${value}" contains "{#...}", which is reserved for ids. Reword the title.`,
+    );
   }
   return value;
 }
@@ -152,8 +154,10 @@ export function resolveRef(tree: OSTTree, ref: string): OSTCard {
     const matches: OSTCard[] = candidates
       .map((id) => tree.cards[id])
       .filter((card): card is OSTCard => !!card && norm(card.title) === segment);
-    if (matches.length === 0) throw new Error(`No node found for "${ref}" (stuck at "${segment}").`);
-    if (matches.length > 1) throw new Error(`Path "${ref}" is ambiguous at "${segment}". Use an id.`);
+    if (matches.length === 0)
+      throw new Error(`No node found for "${ref}" (stuck at "${segment}").`);
+    if (matches.length > 1)
+      throw new Error(`Path "${ref}" is ambiguous at "${segment}". Use an id.`);
     current = matches[0];
     candidates = current.children;
   }
@@ -352,7 +356,12 @@ export function toOutline(tree: OSTTree): OutlineNode[] {
 }
 
 export function countNodes(tree: OSTTree): Record<CardType, number> {
-  const counts: Record<CardType, number> = { outcome: 0, opportunity: 0, solution: 0, experiment: 0 };
+  const counts: Record<CardType, number> = {
+    outcome: 0,
+    opportunity: 0,
+    solution: 0,
+    experiment: 0,
+  };
   for (const card of Object.values(tree.cards)) counts[card.type] += 1;
   return counts;
 }
@@ -364,18 +373,25 @@ export function validateTree(tree: OSTTree): ValidationIssue[] {
   if (cards.length === 0) {
     issues.push({
       level: 'error',
-      message: 'No cards found. Use "## [Outcome] ...", "### [Opportunity] ...", "#### [Solution] ..." headings.',
+      message:
+        'No cards found. Use "## [Outcome] ...", "### [Opportunity] ...", "#### [Solution] ..." headings.',
     });
     return issues;
   }
 
-  if (tree.rootIds.length === 0) issues.push({ level: 'error', message: 'Tree has no top-level outcome.' });
+  if (tree.rootIds.length === 0)
+    issues.push({ level: 'error', message: 'Tree has no top-level outcome.' });
 
   for (const card of cards) {
     const where = pathOf(tree, card);
-    if (!card.title.trim()) issues.push({ level: 'error', message: 'Card with empty title.', node: where });
+    if (!card.title.trim())
+      issues.push({ level: 'error', message: 'Card with empty title.', node: where });
     if (!card.parentId && card.type !== 'outcome') {
-      issues.push({ level: 'error', message: `Top-level ${card.type} has no parent outcome.`, node: where });
+      issues.push({
+        level: 'error',
+        message: `Top-level ${card.type} has no parent outcome.`,
+        node: where,
+      });
     }
     if (card.metrics && card.type !== 'outcome') {
       issues.push({ level: 'error', message: 'Only outcomes can have metrics.', node: where });
@@ -393,15 +409,23 @@ export function validateTree(tree: OSTTree): ValidationIssue[] {
     if (card.type === 'outcome' && !card.metrics) {
       issues.push({
         level: 'warning',
-        message: 'Outcome has no metrics (start/current/target). Add a measurable target if possible.',
+        message:
+          'Outcome has no metrics (start/current/target). Add a measurable target if possible.',
         node: where,
       });
     }
-    if (card.type === 'outcome' && !card.children.some((id) => tree.cards[id]?.type === 'opportunity')) {
+    if (
+      card.type === 'outcome' &&
+      !card.children.some((id) => tree.cards[id]?.type === 'opportunity')
+    ) {
       issues.push({ level: 'warning', message: 'Outcome has no opportunities yet.', node: where });
     }
     if (card.type === 'opportunity' && card.children.length === 0) {
-      issues.push({ level: 'warning', message: 'Opportunity has no solutions or sub-opportunities yet.', node: where });
+      issues.push({
+        level: 'warning',
+        message: 'Opportunity has no solutions or sub-opportunities yet.',
+        node: where,
+      });
     }
     if (card.type === 'solution' && card.children.length === 0) {
       issues.push({ level: 'warning', message: 'Solution has no experiments yet.', node: where });

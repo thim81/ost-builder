@@ -250,7 +250,9 @@ export function OSTCard({ card, isDragging }: OSTCardProps) {
                 <DropdownMenuItem
                   disabled={!canConvertToSub}
                   onClick={() => convertToSub(card.id)}
-                  title={canConvertToSub ? undefined : `Needs a previous ${card.type} to nest under`}
+                  title={
+                    canConvertToSub ? undefined : `Needs a previous ${card.type} to nest under`
+                  }
                 >
                   <span className="mr-2 inline-flex h-4 w-4 items-center justify-center">
                     <CornerDownRight className="h-3 w-3" />

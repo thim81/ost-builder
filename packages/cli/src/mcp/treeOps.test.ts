@@ -23,7 +23,11 @@ const base = () =>
 
 describe('treeOps', () => {
   it('creates a tree that round-trips through markdown', () => {
-    const md = createTree({ name: 'Growth', outcome: 'Grow MAU', metrics: { start: 1, current: 2, target: 3 } });
+    const md = createTree({
+      name: 'Growth',
+      outcome: 'Grow MAU',
+      metrics: { start: 1, current: 2, target: 3 },
+    });
     expect(md).toContain('# Growth');
     expect(md).toContain('## [Outcome] Grow MAU');
     const loaded = loadTree(md);
@@ -34,7 +38,11 @@ describe('treeOps', () => {
   it('adds opportunity > solution > experiment and resolves title paths', () => {
     const loaded = base();
     addNode(loaded.tree, { parent: 'Grow MAU', type: 'opportunity', title: 'Users churn early' });
-    addNode(loaded.tree, { parent: 'Users churn early', type: 'solution', title: 'Welcome emails' });
+    addNode(loaded.tree, {
+      parent: 'Users churn early',
+      type: 'solution',
+      title: 'Welcome emails',
+    });
     addNode(loaded.tree, {
       parent: 'Grow MAU > Users churn early > Welcome emails',
       type: 'experiment',
@@ -50,21 +58,36 @@ describe('treeOps', () => {
   it('supports sub-goals and sub-opportunities', () => {
     const loaded = base();
     addNode(loaded.tree, { parent: 'Grow MAU', type: 'outcome', title: 'Improve activation' });
-    addNode(loaded.tree, { parent: 'Improve activation', type: 'opportunity', title: 'Confusing onboarding' });
-    addNode(loaded.tree, { parent: 'Confusing onboarding', type: 'opportunity', title: 'Step 3 drop-off' });
+    addNode(loaded.tree, {
+      parent: 'Improve activation',
+      type: 'opportunity',
+      title: 'Confusing onboarding',
+    });
+    addNode(loaded.tree, {
+      parent: 'Confusing onboarding',
+      type: 'opportunity',
+      title: 'Step 3 drop-off',
+    });
     const md = renderTree(loaded);
     expect(md).toContain('## > [Outcome] Improve activation');
     expect(md).toContain('### > [Opportunity] Step 3 drop-off');
     const reparsed = loadTree(md);
-    expect(resolveRef(reparsed.tree, 'Grow MAU > Improve activation > Confusing onboarding > Step 3 drop-off').type).toBe(
-      'opportunity',
-    );
+    expect(
+      resolveRef(
+        reparsed.tree,
+        'Grow MAU > Improve activation > Confusing onboarding > Step 3 drop-off',
+      ).type,
+    ).toBe('opportunity');
   });
 
   it('rejects invalid hierarchy and misplaced metrics', () => {
     const loaded = base();
-    expect(() => addNode(loaded.tree, { parent: 'Grow MAU', type: 'solution', title: 'x' })).toThrow(/cannot go under/);
-    expect(() => addNode(loaded.tree, { type: 'opportunity', title: 'x' })).toThrow(/needs a parent/);
+    expect(() =>
+      addNode(loaded.tree, { parent: 'Grow MAU', type: 'solution', title: 'x' }),
+    ).toThrow(/cannot go under/);
+    expect(() => addNode(loaded.tree, { type: 'opportunity', title: 'x' })).toThrow(
+      /needs a parent/,
+    );
     addNode(loaded.tree, { parent: 'Grow MAU', type: 'opportunity', title: 'Opp' });
     expect(() =>
       addNode(loaded.tree, {
@@ -74,7 +97,9 @@ describe('treeOps', () => {
         metrics: { start: 0, current: 0, target: 1 },
       }),
     ).toThrow(/only supported on outcomes/);
-    expect(() => addNode(loaded.tree, { parent: 'Opp', type: 'solution', title: 'ok', description: '# no' })).toThrow(/must not start/);
+    expect(() =>
+      addNode(loaded.tree, { parent: 'Opp', type: 'solution', title: 'ok', description: '# no' }),
+    ).toThrow(/must not start/);
   });
 
   it('reports ambiguous and missing references', () => {

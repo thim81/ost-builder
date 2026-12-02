@@ -348,7 +348,11 @@ export const useOSTStore = create<OSTStore>()(
           } else {
             rootIds = insertAfter(rootIds, parent.id);
           }
-          cards[cardId] = { ...card, parentId: grandparent ? grandparent.id : null, updatedAt: new Date() };
+          cards[cardId] = {
+            ...card,
+            parentId: grandparent ? grandparent.id : null,
+            updatedAt: new Date(),
+          };
 
           const newTree = { ...state.tree, cards, rootIds };
           return {

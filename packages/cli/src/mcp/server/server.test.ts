@@ -72,10 +72,19 @@ describe('local tools on a file', () => {
   const file = () => path.join(dir, 'tree.md');
 
   it('creates, edits and validates a tree in place', async () => {
-    const created = await call('ost_create_tree', { name: 'Growth', outcome: 'Grow MAU', file: file() });
+    const created = await call('ost_create_tree', {
+      name: 'Growth',
+      outcome: 'Grow MAU',
+      file: file(),
+    });
     expect(created.data.saved).toBe(file());
 
-    await call('ost_add_node', { file: file(), type: 'opportunity', title: 'Users churn', parent: 'Grow MAU' });
+    await call('ost_add_node', {
+      file: file(),
+      type: 'opportunity',
+      title: 'Users churn',
+      parent: 'Grow MAU',
+    });
     await call('ost_add_node', {
       file: file(),
       type: 'opportunity',
@@ -125,13 +134,22 @@ describe('local tools on a file', () => {
     expect(again.data).toMatch(/overwrite/);
     expect(fs.readFileSync(file(), 'utf8')).toContain('One');
 
-    const forced = await call('ost_create_tree', { name: 'T', outcome: 'Two', file: file(), overwrite: true });
+    const forced = await call('ost_create_tree', {
+      name: 'T',
+      outcome: 'Two',
+      file: file(),
+      overwrite: true,
+    });
     expect(forced.isError).toBe(false);
     expect(fs.readFileSync(file(), 'utf8')).toContain('Two');
   });
 
   it('only touches markdown files and reports missing files', async () => {
-    const notMarkdown = await call('ost_create_tree', { name: 'T', outcome: 'X', file: path.join(dir, 'x.txt') });
+    const notMarkdown = await call('ost_create_tree', {
+      name: 'T',
+      outcome: 'X',
+      file: path.join(dir, 'x.txt'),
+    });
     expect(notMarkdown.isError).toBe(true);
     expect(notMarkdown.data).toMatch(/only \.md/);
     expect(fs.existsSync(path.join(dir, 'x.txt'))).toBe(false);
@@ -144,7 +162,12 @@ describe('local tools on a file', () => {
   it('turns invalid edits into tool errors without changing the file', async () => {
     await call('ost_create_tree', { name: 'T', outcome: 'Goal', file: file() });
     const before = fs.readFileSync(file(), 'utf8');
-    const bad = await call('ost_add_node', { file: file(), type: 'solution', title: 'S', parent: 'Goal' });
+    const bad = await call('ost_add_node', {
+      file: file(),
+      type: 'solution',
+      title: 'S',
+      parent: 'Goal',
+    });
     expect(bad.isError).toBe(true);
     expect(fs.readFileSync(file(), 'utf8')).toBe(before);
   });
@@ -154,7 +177,12 @@ describe('inline markdown mode', () => {
   const md = '# T\n\n## [Outcome] Goal\n';
 
   it('returns the updated markdown instead of saving', async () => {
-    const res = await call('ost_add_node', { markdown: md, type: 'opportunity', title: 'Opp', parent: 'Goal' });
+    const res = await call('ost_add_node', {
+      markdown: md,
+      type: 'opportunity',
+      title: 'Opp',
+      parent: 'Goal',
+    });
     expect(res.data.saved).toBeNull();
     expect(res.data.markdown).toContain('### [Opportunity] Opp');
   });
@@ -170,7 +198,10 @@ describe('inline markdown mode', () => {
 describe('ost_share_link', () => {
   it('builds a link that decodes back to the markdown', async () => {
     const md = '# T\n\n## [Outcome] Goal\n';
-    const res = await call('ost_share_link', { markdown: md, shareBase: 'https://example.com/app' });
+    const res = await call('ost_share_link', {
+      markdown: md,
+      shareBase: 'https://example.com/app',
+    });
     expect(res.data.link.startsWith('https://example.com/app/#')).toBe(true);
     const { decodeMarkdownFromUrlFragment } = await import('@ost-builder/shared');
     const decoded = decodeMarkdownFromUrlFragment(res.data.link.split('#')[1]);

@@ -18,5 +18,7 @@ export const sourceShape = {
   markdown: z
     .string()
     .optional()
-    .describe('Inline OST markdown instead of a file. The updated markdown is returned, not saved.'),
+    .describe(
+      'Inline OST markdown instead of a file. The updated markdown is returned, not saved.',
+    ),
 };

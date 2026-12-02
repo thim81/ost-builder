@@ -635,7 +635,10 @@ async function runLegacy(args: string[]) {
 
 async function handleMcp(args: string[]) {
   if (!args.includes('--http')) {
-    if (args.length) throw new Error(`Unknown mcp option: ${args[0]}. Use --http [--port N] or no options for stdio.`);
+    if (args.length)
+      throw new Error(
+        `Unknown mcp option: ${args[0]}. Use --http [--port N] or no options for stdio.`,
+      );
     await runMcp();
     return;
   }

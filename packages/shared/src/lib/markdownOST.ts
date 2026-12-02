@@ -185,8 +185,13 @@ export function parseMarkdownToTree(markdown: string): OSTTree {
     rootIds: [],
   };
 
-  const parentStack: { id: string; level: number; subDepth: number; path: string; childCount: number }[] =
-    [];
+  const parentStack: {
+    id: string;
+    level: number;
+    subDepth: number;
+    path: string;
+    childCount: number;
+  }[] = [];
   let rootCount = 0;
   let currentCard: ParsedCard | null = null;
   let contentLines: string[] = [];

@@ -3,6 +3,30 @@
   "version": "0.4.0",
   "private": false,
   "description": "Shared types and Markdown utilities for the Opportunity Solution Tree (OST) Builder.",
+  "keywords": [
+    "discovery",
+    "markdown",
+    "opportunity-solution-tree",
+    "ost",
+    "product-management",
+    "shared",
+    "typescript"
+  ],
+  "homepage": "https://ost-builder.trinixlabs.dev/",
+  "bugs": {
+    "url": "https://github.com/thim81/ost-builder/issues"
+  },
+  "license": "MIT",
+  "author": "Tim Haselaars",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thim81/ost-builder.git"
+  },
+  "files": [
+    "dist/**",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,11 +36,9 @@
       "default": "./dist/index.js"
     }
   },
-  "files": [
-    "dist/**",
-    "README.md",
-    "LICENSE"
-  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
@@ -29,27 +51,5 @@
   },
   "engines": {
     "node": ">=18.18.0"
-  },
-  "author": "Tim Haselaars",
-  "keywords": [
-    "ost",
-    "opportunity-solution-tree",
-    "markdown",
-    "typescript",
-    "shared",
-    "product-management",
-    "discovery"
-  ],
-  "license": "MIT",
-  "homepage": "https://ost-builder.trinixlabs.dev/",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/thim81/ost-builder.git"
-  },
-  "bugs": {
-    "url": "https://github.com/thim81/ost-builder/issues"
-  },
-  "publishConfig": {
-    "access": "public"
   }
 }

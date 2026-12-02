@@ -104,5 +104,7 @@ export function startMcpHttp(port: number = DEFAULT_HTTP_PORT): Promise<RunningH
 
 export async function runMcpHttp(port: number = DEFAULT_HTTP_PORT): Promise<void> {
   const running = await startMcpHttp(port);
-  console.error(`ost-builder MCP server v${VERSION} listening on ${running.url} (local only, no auth)`);
+  console.error(
+    `ost-builder MCP server v${VERSION} listening on ${running.url} (local only, no auth)`,
+  );
 }

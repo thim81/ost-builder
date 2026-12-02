@@ -47,7 +47,9 @@ export function edit(
 
   const warning = lossy
     ? `The markdown contained content that is not part of the tree (for example extra #/###### headings or text between cards) and was normalized on save.${
-        backup ? ` The original was saved to ${backup}.` : ' Inline markdown was not saved anywhere, so keep your original.'
+        backup
+          ? ` The original was saved to ${backup}.`
+          : ' Inline markdown was not saved anywhere, so keep your original.'
       }`
     : undefined;
 
