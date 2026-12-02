@@ -131,6 +131,10 @@ export function MarkdownEditorAction() {
                 <code>#####</code> Experiment
               </li>
             </ul>
+            <p className="mb-1">
+              Nest a sub-goal or sub-opportunity by adding <code>&gt;</code> after the hashes (
+              <code>### &gt; [Opportunity]</code>).
+            </p>
             <p className="mb-1">Optional status tags go at the end of a heading:</p>
             <ul className="list-disc pl-5 space-y-1 mb-3">
               <li>

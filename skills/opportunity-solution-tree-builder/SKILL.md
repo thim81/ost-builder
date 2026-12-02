@@ -15,6 +15,10 @@ Use these heading levels and prefixes:
 - `#### [Solution]` for solutions
 - `##### [Experiment]` for experiments
 
+Optional sub-levels (outcomes and opportunities only): keep the same heading level and add one `>` per extra depth after the hashes. A card with `>` nests under the nearest preceding card of the same type:
+- `## > [Outcome]` for a sub-goal
+- `### > [Opportunity]` for a sub-opportunity (`### >> [Opportunity]` nests one level deeper)
+
 Optional status suffix (end of heading): `@on-track | @at-risk | @next | @done | @none`
 
 Outcome metrics (only for outcomes):
@@ -34,6 +38,9 @@ To visualize an OST, open `https://ost-builder.trinixlabs.dev/` and either:
 - One card per heading line.
 - Description text goes on the lines immediately below a heading.
 - Keep child cards nested by heading level (Outcome > Opportunity > Solution > Experiment).
+- The heading level sets the type; `>` markers only set depth within that type. Never change the heading level to nest an opportunity under an opportunity.
+- A card belongs to the nearest preceding card with a shallower level (or same level and fewer `>`). Write a parent's solutions before its sub-opportunities, otherwise they attach to the last sub-opportunity.
+- Only Outcome and Opportunity accept `>`; it is ignored on Solution and Experiment.
 - Use blank lines between cards for readability.
 - Status must appear at the very end of the heading line.
 - Metrics are only read for Outcome cards.
@@ -52,6 +59,21 @@ Reduce friction in the flow.
 
 ##### [Experiment] Test motivational copy variants
 ```
+
+## Example (Sub-Goals and Sub-Opportunities)
+```markdown
+## [Outcome] Grow MAU to 120k
+## > [Outcome] Improve activation to 40%
+
+### [Opportunity] Users churn early
+#### [Solution] Welcome email series
+### > [Opportunity] Onboarding is confusing
+#### [Solution] Guided tour
+##### [Experiment] Tour vs. no tour
+### >> [Opportunity] Step 3 has high drop-off
+### > [Opportunity] No habit loop
+```
+Here `Users churn early` has the solution `Welcome email series` and two sub-opportunities; `Onboarding is confusing` has the solution `Guided tour` and the sub-opportunity `Step 3 has high drop-off`. Both opportunities belong to the sub-goal `Improve activation to 40%`.
 
 ## Example (Full Tree)
 ```markdown

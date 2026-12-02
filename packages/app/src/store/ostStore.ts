@@ -10,6 +10,7 @@ import type {
   LayoutDirection,
 } from '@ost-builder/shared';
 import {
+  ALLOWED_CHILD_TYPES,
   parseMarkdownToTree,
   serializeTreeToMarkdown,
   createDefaultMarkdown,
@@ -246,6 +247,12 @@ export const useOSTStore = create<OSTStore>()(
           };
 
           if (newParentId && (newParentId === cardId || isDescendant(cardId, newParentId))) {
+            return state;
+          }
+
+          // Enforce which card types may nest under which
+          const newParent = newParentId ? state.tree.cards[newParentId] : null;
+          if (newParent && !ALLOWED_CHILD_TYPES[newParent.type].includes(card.type)) {
             return state;
           }
 

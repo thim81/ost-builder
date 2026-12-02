@@ -8,6 +8,28 @@ Each card is a Markdown heading with a type prefix:
 - Solution: `#### [Solution] Title`
 - Experiment: `##### [Experiment] Title`
 
+### Sub-levels (optional)
+Heading level stays the main classification of the type. To nest a goal under a goal, or an opportunity under an opportunity, repeat the same heading level and add one `>` per extra depth after the hashes:
+
+- Sub-goal: `## > [Outcome] Title`
+- Sub-opportunity: `### > [Opportunity] Title`
+- Deeper: `### >> [Opportunity] Title`
+
+Rules:
+- Only Outcome and Opportunity support `>`; it is ignored elsewhere.
+- A card nests under the nearest preceding card that has a shallower level, or the same level with fewer `>`. So `#### [Solution]` after a `### > [Opportunity]` belongs to the sub-opportunity.
+- Write a parent's own solutions before its sub-opportunities, otherwise they attach to the last sub-opportunity.
+- Older ost-builder versions show `>` cards as flat siblings rather than nested.
+
+Example:
+```markdown
+### [Opportunity] Users churn early
+#### [Solution] Welcome email series
+### > [Opportunity] Onboarding is confusing
+#### [Solution] Guided tour
+### >> [Opportunity] Step 3 has high drop-off
+```
+
 ### Status (optional)
 Add a status tag at the end of the heading line:
 
@@ -51,7 +73,8 @@ Test variants of motivational copy in onboarding
 - Headings use the correct level and prefix.
 - Status appears only at the end of heading line.
 - Metrics are present only for Outcome cards.
-- Child cards are nested by heading level.
+- Child cards are nested by heading level; sub-goals / sub-opportunities use `>` markers at the same level.
+- Solutions of a parent come before its sub-opportunities.
 
 ## Visualizing In The Web App
 Open `https://ost-builder.trinixlabs.dev/` to preview or edit your tree visually.
