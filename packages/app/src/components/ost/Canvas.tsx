@@ -15,6 +15,7 @@ import { TreeNode } from './TreeNode';
 import { OSTCard } from './OSTCard';
 import { AddCardButton } from './AddCardButton';
 import { LayoutToggleAction } from './header/actions/LayoutToggleAction';
+import { TreeLevelsAction } from './header/actions/TreeLevelsAction';
 import { SettingsAction } from './header/actions/SettingsAction';
 import { ExportAction } from './header/actions/ExportAction';
 import { CanvasSyncAction } from './header/actions/CanvasSyncAction';
@@ -206,6 +207,8 @@ export function Canvas() {
         <CanvasSyncAction />
         <div className="w-px h-6 bg-border" />
         <LayoutToggleAction compact />
+        <div className="w-px h-6 bg-border" />
+        <TreeLevelsAction />
         <div className="w-px h-6 bg-border" />
         <SettingsAction />
       </div>

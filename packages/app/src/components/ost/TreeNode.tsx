@@ -48,6 +48,8 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
   const [verticalLineStyle, setVerticalLineStyle] = useState<CSSProperties>({});
 
   useLayoutEffect(() => {
+    // Collapsing unmounts the measured elements. Reconnect to their replacements on expansion.
+    if (isCollapsed) return;
     if (children.length < 2) {
       setLineStyle({});
       setVerticalLineStyle({});
@@ -100,7 +102,7 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
     if (lastVerticalRef.current) observer.observe(lastVerticalRef.current);
 
     return () => observer.disconnect();
-  }, [children.length, layoutDirection, experimentLayout]);
+  }, [children, isCollapsed, layoutDirection, experimentLayout]);
 
   if (!card) return null;
 
