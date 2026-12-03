@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Target, Lightbulb, Beaker, TrendingUp, Trash2, Info } from 'lucide-react';
 import { useOSTStore } from '@/store/ostStore';
@@ -16,6 +17,18 @@ import {
 import type { CardType, CardStatus } from '@ost-builder/shared';
 import { cn } from '@/lib/utils';
 import { OST_GUIDANCE } from '@/lib/ostGuidance';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { PanelResizeHandle } from './PanelResizeHandle';
+
+const DEFAULT_WIDTH = 420;
+const MIN_WIDTH = 320;
+
+function maximumDetailsWidth() {
+  return Math.max(
+    MIN_WIDTH,
+    Math.min(640, typeof window === 'undefined' ? 640 : window.innerWidth - 320),
+  );
+}
 
 const typeIcons: Record<CardType, React.ReactNode> = {
   outcome: <Target className="w-4 h-4" />,
@@ -34,6 +47,16 @@ const typeColors: Record<CardType, string> = {
 export function Sidebar() {
   const { tree, selectedCardId, selectCard, updateCard, deleteCard } = useOSTStore();
   const card = selectedCardId ? tree.cards[selectedCardId] : null;
+  const [preferredWidth, setPreferredWidth] = useState(DEFAULT_WIDTH);
+  const [maxWidth, setMaxWidth] = useState(maximumDetailsWidth);
+  const isMobile = useIsMobile();
+  const width = isMobile ? DEFAULT_WIDTH : Math.min(preferredWidth, maxWidth);
+
+  useEffect(() => {
+    const updateMaximum = () => setMaxWidth(maximumDetailsWidth());
+    window.addEventListener('resize', updateMaximum);
+    return () => window.removeEventListener('resize', updateMaximum);
+  }, []);
 
   if (!card) return null;
 
@@ -42,19 +65,42 @@ export function Sidebar() {
   return (
     <AnimatePresence>
       <motion.aside
+        id="ost-card-details"
+        aria-label="Card details"
+        data-ost-card-details
         initial={{ x: 320, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         exit={{ x: 320, opacity: 0 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        className="absolute right-0 top-0 bottom-0 w-[420px] bg-card border-l border-border shadow-xl z-[60] flex flex-col"
+        className="absolute right-0 top-0 bottom-0 max-w-full bg-card border-l border-border shadow-xl z-[60] flex flex-col"
+        style={{ width }}
       >
+        {!isMobile && (
+          <PanelResizeHandle
+            edge="left"
+            label="Resize card details"
+            controls="ost-card-details"
+            width={width}
+            minWidth={MIN_WIDTH}
+            maxWidth={maxWidth}
+            defaultWidth={DEFAULT_WIDTH}
+            onResize={setPreferredWidth}
+          />
+        )}
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border">
           <div className="flex items-center gap-2">
             <span className={cn(typeColors[card.type])}>{typeIcons[card.type]}</span>
             <span className="font-medium text-sm capitalize">{card.type}</span>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => selectCard(null)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label="Close card details"
+            title="Close card details"
+            onClick={() => selectCard(null)}
+          >
             <X className="w-4 h-4" />
           </Button>
         </div>

@@ -166,6 +166,7 @@ export function OSTCard({ card, isDragging }: OSTCardProps) {
   return (
     <motion.div
       ref={setNodeRef}
+      data-ost-card-id={card.id}
       style={style}
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}

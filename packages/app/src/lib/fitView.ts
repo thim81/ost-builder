@@ -4,6 +4,22 @@ export interface FitViewResult {
   offsetY: number;
 }
 
+export function computeCardFocusOffset(
+  container: DOMRect,
+  card: DOMRect,
+  currentOffset: { x: number; y: number },
+  detailsWidth = 0,
+): { x: number; y: number } {
+  const remainingWidth = container.width - detailsWidth;
+  // Center beside the editor whenever any canvas remains visible. On mobile the
+  // editor covers the entire canvas, so center for when it closes instead.
+  const visibleWidth = remainingWidth > 0 ? remainingWidth : container.width;
+  return {
+    x: currentOffset.x + container.left + visibleWidth / 2 - (card.left + card.width / 2),
+    y: currentOffset.y + container.top + container.height / 2 - (card.top + card.height / 2),
+  };
+}
+
 export function computeFitView(
   containerRect: DOMRect,
   contentRect: DOMRect,

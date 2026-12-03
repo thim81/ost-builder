@@ -9,7 +9,7 @@ import {
   DragEndEvent,
 } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
-import { Hand, ZoomIn, ZoomOut, RotateCcw, Maximize2 } from 'lucide-react';
+import { Hand, PanelLeft, ZoomIn, ZoomOut, RotateCcw, Maximize2 } from 'lucide-react';
 import { useOSTStore } from '@/store/ostStore';
 import { TreeNode } from './TreeNode';
 import { OSTCard } from './OSTCard';
@@ -23,10 +23,18 @@ import { cn } from '@/lib/utils';
 import type { OSTCard as OSTCardType } from '@ost-builder/shared';
 import { Button } from '@/components/ui/button';
 import { computeFitView } from '@/lib/fitView';
+import { useCanvasFocus, type CanvasFocusRequest } from '@/hooks/use-canvas-focus';
 
-export function Canvas() {
+interface CanvasProps {
+  outlineOpen?: boolean;
+  onToggleOutline?: () => void;
+  focusRequest?: CanvasFocusRequest | null;
+}
+
+export function Canvas({ outlineOpen = false, onToggleOutline, focusRequest }: CanvasProps = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  useCanvasFocus(focusRequest, containerRef, contentRef);
   const { tree, canvasState, setZoom, setOffset, addCard, moveCard, selectCard, layoutDirection } =
     useOSTStore();
   const isHorizontal = layoutDirection === 'horizontal';
@@ -201,6 +209,28 @@ export function Canvas() {
     >
       {/* Keep canvas gestures separate from card dragging while the hand tool is active. */}
       {isDragModeActive && <div className="absolute inset-0 z-40" aria-hidden="true" />}
+
+      {onToggleOutline && (
+        <div
+          className="absolute left-6 top-6 z-50 rounded-lg border border-border bg-card/90 p-1 shadow-lg backdrop-blur-sm"
+          data-ost-export-exclude
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn('h-8 w-8', outlineOpen && 'bg-primary/10 text-primary')}
+            aria-label="Toggle outline"
+            aria-expanded={outlineOpen}
+            aria-controls="ost-outline"
+            title={outlineOpen ? 'Close outline' : 'Open outline'}
+            onClick={onToggleOutline}
+          >
+            <PanelLeft className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+      )}
 
       {/* Canvas navigation controls */}
       <div
