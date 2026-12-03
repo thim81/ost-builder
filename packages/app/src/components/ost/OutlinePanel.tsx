@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Beaker, ChevronDown, ChevronRight, Lightbulb, Target, TrendingUp, X } from 'lucide-react';
+import {
+  Beaker,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Lightbulb,
+  Target,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 import type { CardType, OSTTree } from '@ost-builder/shared';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import { toast } from '@/components/ui/use-toast';
 import { useOSTStore } from '@/store/ostStore';
 import { PanelResizeHandle } from './PanelResizeHandle';
 
@@ -40,6 +51,18 @@ function ancestorIds(tree: OSTTree, cardId: string): Set<string> {
   return ancestors;
 }
 
+function outlineText(tree: OSTTree): string {
+  const lines: string[] = [];
+  const visit = (cardId: string, depth: number) => {
+    const card = tree.cards[cardId];
+    if (!card) return;
+    lines.push(`${'  '.repeat(depth)}- ${card.title}`);
+    for (const childId of card.children) visit(childId, depth + 1);
+  };
+  for (const rootId of tree.rootIds) visit(rootId, 0);
+  return lines.join('\n');
+}
+
 interface OutlinePanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -54,7 +77,28 @@ export function OutlinePanel({ open, onOpenChange, onNavigate }: OutlinePanelPro
   const cardCount = Object.keys(tree.cards).length;
   const [preferredWidth, setPreferredWidth] = useState(DEFAULT_WIDTH);
   const [maxWidth, setMaxWidth] = useState(maximumOutlineWidth);
+  const [copied, setCopied] = useState(false);
   const width = Math.min(preferredWidth, maxWidth);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copyOutline = async () => {
+    try {
+      await navigator.clipboard.writeText(outlineText(tree));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      toast({
+        variant: 'destructive',
+        title: 'Could not copy outline',
+        description: 'Clipboard access is unavailable. Please try again.',
+      });
+    }
+  };
 
   useEffect(() => {
     const updateMaximum = () => setMaxWidth(maximumOutlineWidth());
@@ -154,18 +198,38 @@ export function OutlinePanel({ open, onOpenChange, onNavigate }: OutlinePanelPro
             {cardCount} {cardCount === 1 ? 'card' : 'cards'}
           </span>
         </div>
-        {!isMobile && (
+        <div className={cn('flex items-center gap-1', isMobile && 'mr-8')}>
           <Button
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            aria-label="Close outline"
-            title="Close outline"
-            onClick={() => onOpenChange(false)}
+            aria-label="Copy outline"
+            title={copied ? 'Outline copied' : 'Copy outline'}
+            disabled={cardCount === 0}
+            onClick={() => void copyOutline()}
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            {copied ? (
+              <Check className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Copy className="h-4 w-4" aria-hidden="true" />
+            )}
           </Button>
-        )}
+          <span role="status" className="sr-only">
+            {copied ? 'Outline copied' : ''}
+          </span>
+          {!isMobile && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label="Close outline"
+              title="Close outline"
+              onClick={() => onOpenChange(false)}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
       </div>
       <nav aria-label="OST outline" className="min-h-0 flex-1 overflow-auto p-2">
         {tree.rootIds.length ? (

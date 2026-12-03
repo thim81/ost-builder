@@ -5,6 +5,7 @@ import { MotionConfig } from 'framer-motion';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { OSTBuilder } from '@/components/ost/OSTBuilder';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { Toaster } from '@/components/ui/toaster';
 import { useOSTStore } from '@/store/ostStore';
 
 const markdown = `# Outline
@@ -22,6 +23,7 @@ const markdown = `# Outline
 let container: HTMLDivElement;
 let root: Root;
 let originalWidth: PropertyDescriptor;
+let originalClipboard: PropertyDescriptor | undefined;
 const nav = () => document.querySelector<HTMLElement>('[aria-label="OST outline"]');
 const card = (title: string) =>
   Object.values(useOSTStore.getState().tree.cards).find((card) => card.title === title)!;
@@ -42,6 +44,7 @@ async function render() {
         <TooltipProvider>
           <MotionConfig transition={{ duration: 0 }}>
             <OSTBuilder />
+            <Toaster />
           </MotionConfig>
         </TooltipProvider>
       </MemoryRouter>,
@@ -53,6 +56,7 @@ beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   localStorage.clear();
   originalWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth')!;
+  originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   useOSTStore.getState().setMarkdown(markdown);
   useOSTStore.getState().setOffset(0, 0);
   useOSTStore.getState().setZoom(1);
@@ -78,6 +82,8 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   Object.defineProperty(window, 'innerWidth', originalWidth);
+  if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard);
+  else Reflect.deleteProperty(navigator, 'clipboard');
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
@@ -332,4 +338,57 @@ it('keeps the existing full-width mobile editor without a desktop resize handle'
   await act(async () => useOSTStore.getState().selectCard(card('Goal').id));
   expect(document.querySelector('[data-ost-card-details]')).not.toBeNull();
   expect(document.querySelector('[role="separator"][aria-label="Resize card details"]')).toBeNull();
+});
+
+it('copies every outline title in order with indentation, including collapsed branches', async () => {
+  let clipboardText = '';
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        clipboardText = text;
+      },
+    },
+  });
+  useOSTStore.getState().setCollapsedCards([card('Goal').id]);
+  await render();
+  await click(labelledButton('Toggle outline'));
+  await click(labelledButton('Collapse A in outline'));
+  await click(labelledButton('Copy outline'));
+  expect(clipboardText).toBe(`- Goal
+  - Sub-goal
+    - A
+      - Nested A
+        - S
+          - E
+    - B
+      - Other solution
+- Another goal`);
+  expect(useOSTStore.getState().markdown).toBe(markdown);
+  expect(useOSTStore.getState().collapsedCardIds).toEqual([card('Goal').id]);
+});
+
+it('disables outline copying when there are no cards', async () => {
+  useOSTStore.getState().setMarkdown('# Empty');
+  await render();
+  await click(labelledButton('Toggle outline'));
+  const copy = labelledButton('Copy outline');
+  expect(copy).not.toBeNull();
+  expect(copy.disabled).toBe(true);
+});
+
+it('reports a clipboard failure and leaves the copy action available to retry', async () => {
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: async () => {
+        throw new Error('Clipboard blocked');
+      },
+    },
+  });
+  await render();
+  await click(labelledButton('Toggle outline'));
+  await click(labelledButton('Copy outline'));
+  expect(document.body.textContent).toContain('Could not copy outline');
+  expect(labelledButton('Copy outline').disabled).toBe(false);
 });
