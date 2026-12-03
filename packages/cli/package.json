@@ -1,6 +1,6 @@
 {
   "name": "ost-builder",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "private": false,
   "description": "Opportunity Solution Tree Builder - Build and visualize Opportunity Solution Trees for product discovery.",
   "keywords": [
