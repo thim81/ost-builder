@@ -6,6 +6,7 @@
   ],
   "devDependencies": {
     "@types/node": "^22.16.5",
+    "oxfmt": "^0.81.0",
     "typescript": "^7.0.2"
   },
   "scripts": {
@@ -18,8 +19,9 @@
     "prepublishOnly": "cp README.md packages/cli/README.md",
     "release:shared": "npm -w @ost-builder/shared run build && npm -w @ost-builder/shared run release",
     "release:cli": "npm -w @ost-builder/shared run build && npm -w ost-builder run build && npm -w ost-builder run release",
-    "lint": "npm -w @ost-builder/app run lint",
-    "format": "npx prettier --write \"packages/**/*.{tsx,ts,css,md,json}\" --config packages/app/.prettierrc",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "oxfmt packages",
+    "format:check": "oxfmt --check packages",
     "preview": "npm -w @ost-builder/app run preview",
     "test": "npm -w @ost-builder/app run test",
     "test:watch": "npm -w @ost-builder/app run test:watch"

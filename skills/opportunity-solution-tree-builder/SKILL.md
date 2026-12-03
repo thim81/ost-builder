@@ -28,6 +28,17 @@ Outcome metrics (only for outcomes):
 - `- current: <number>`
 - `- target: <number>`
 
+## Use The MCP Tools When Available
+If the `ost-builder` MCP server is connected in your client (tools named `ost_*`), prefer it over hand-editing Markdown:
+- `ost_create_tree` to start, then `ost_add_node` for opportunities, solutions, experiments (and sub-goals / sub-opportunities by nesting an outcome under an outcome or an opportunity under an opportunity).
+- `ost_get_tree` before editing an existing file; `ost_update_node`, `ost_move_node`, `ost_delete_node` to change it. Address nodes by title path (`"Grow MAU > Users churn early"`) or by id from `ost_get_tree`.
+- `ost_validate_tree` after larger changes and fix errors; treat warnings as coaching prompts (missing metrics, opportunities without solutions, solutions without experiments).
+- `ost_share_link` to give the user a link that opens the tree in the web app.
+- `ost_library_list|download|upload|set_access` for the cloud Library. These need the user to run `npx ost-builder auth login github` once. Ask before using `anyone-with-link` (it makes the tree public) and before deleting a node that has children.
+- Use absolute paths for `file`.
+
+If the tools are not available (for example in a chat that cannot run local MCP servers, such as ChatGPT), write the Markdown directly as described below and give the user the file or a share link. To set the server up in an MCP client that can run local stdio servers (Claude Desktop, Claude Code, Codex, ...), register the command `npx -y ost-builder mcp` in that client's MCP config and restart it. See the README for per-client snippets.
+
 ## Visualize In The Web App
 To visualize an OST, open `https://ost-builder.trinixlabs.dev/` and either:
 - Paste your Markdown directly into the Markdown editor, or

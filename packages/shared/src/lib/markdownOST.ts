@@ -152,9 +152,9 @@ function parseMetrics(
   const metrics: { start?: number; current?: number; target?: number } = {};
 
   for (const line of lines) {
-    const startMatch = line.match(/^-\s*start:\s*(\d+(?:\.\d+)?)/i);
-    const currentMatch = line.match(/^-\s*current:\s*(\d+(?:\.\d+)?)/i);
-    const targetMatch = line.match(/^-\s*target:\s*(\d+(?:\.\d+)?)/i);
+    const startMatch = line.match(/^-\s*start:\s*(-?\d+(?:\.\d+)?)/i);
+    const currentMatch = line.match(/^-\s*current:\s*(-?\d+(?:\.\d+)?)/i);
+    const targetMatch = line.match(/^-\s*target:\s*(-?\d+(?:\.\d+)?)/i);
 
     if (startMatch) metrics.start = parseFloat(startMatch[1]);
     if (currentMatch) metrics.current = parseFloat(currentMatch[1]);
@@ -185,8 +185,13 @@ export function parseMarkdownToTree(markdown: string): OSTTree {
     rootIds: [],
   };
 
-  const parentStack: { id: string; level: number; subDepth: number; path: string; childCount: number }[] =
-    [];
+  const parentStack: {
+    id: string;
+    level: number;
+    subDepth: number;
+    path: string;
+    childCount: number;
+  }[] = [];
   let rootCount = 0;
   let currentCard: ParsedCard | null = null;
   let contentLines: string[] = [];

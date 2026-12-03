@@ -97,8 +97,8 @@ export function CanvasSyncAction() {
       settings: payload.settings,
       collapsedIds: payload.collapsedIds,
     });
-  // Recompute on store changes; getSharePayload reads fresh state.
-  // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // Recompute on store changes; getSharePayload reads fresh state.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [getSharePayload, markdown, projectName, collapsedCount, syncing]);
   const visualState = useMemo(
     () => getSyncVisualState(activeSnapshot, localPayloadHash, remotePayloadHash, remoteUpdatedAt),
