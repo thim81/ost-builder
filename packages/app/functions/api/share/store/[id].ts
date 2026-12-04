@@ -65,9 +65,7 @@ export async function onRequest(context: FunctionContext<{ id: string }>): Promi
     return unavailableResponse(request, 'deleted');
   }
 
-  if (share.expires_at <= Date.now()) {
-    return unavailableResponse(request, 'expired');
-  }
+  const isExpired = share.expires_at <= Date.now();
 
   if (request.method === 'GET') {
     const ipRate = await checkRateLimit(env, `read:ip:${clientIpFromRequest(request)}`, 300, 60);
@@ -77,6 +75,12 @@ export async function onRequest(context: FunctionContext<{ id: string }>): Promi
 
     const user = await getRequestUser(request, env.AUTH_SESSION_SECRET);
     const isOwner = !!user && user.sub === share.owner_sub;
+
+    // Owners can still read their own expired trees (if the stored content survives).
+    // Everyone else gets the expired response.
+    if (isExpired && !isOwner) {
+      return unavailableResponse(request, 'expired');
+    }
 
     if (share.visibility === 'private' && !isOwner) {
       return jsonResponse(
@@ -94,13 +98,15 @@ export async function onRequest(context: FunctionContext<{ id: string }>): Promi
 
     const payload = await readSharePayload(env, share.kv_key);
     if (!payload) {
-      return unavailableResponse(request, 'not_found');
+      // Expired content may already be purged from KV.
+      return unavailableResponse(request, isExpired ? 'expired' : 'not_found');
     }
 
     return jsonResponse(request, {
       id: share.id,
       name: share.name,
       visibility: share.visibility,
+      status: isExpired ? 'expired' : 'active',
       expiresAt: share.expires_at,
       createdAt: share.created_at,
       updatedAt: share.updated_at,
@@ -109,6 +115,11 @@ export async function onRequest(context: FunctionContext<{ id: string }>): Promi
       collapsedIds: payload.collapsedIds || [],
       isOwner,
     });
+  }
+
+  // Writes (PATCH/DELETE) still treat expired shares as unavailable.
+  if (isExpired) {
+    return unavailableResponse(request, 'expired');
   }
 
   const user = await getRequestUser(request, env.AUTH_SESSION_SECRET);

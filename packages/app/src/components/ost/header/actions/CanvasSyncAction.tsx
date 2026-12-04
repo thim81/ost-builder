@@ -59,7 +59,7 @@ export function CanvasSyncAction() {
   const { getSharePayload } = useOSTStore();
   const markdown = useOSTStore((state) => state.markdown);
   const projectName = useOSTStore((state) => state.projectName);
-  const collapsedCount = useOSTStore((state) => state.collapsedCardIds.length);
+  const collapsedIds = useOSTStore((state) => state.collapsedCardIds);
   const [featureEnabled, setFeatureEnabled] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -76,14 +76,14 @@ export function CanvasSyncAction() {
     // Deps beyond the closure are intentional: these read localStorage (external state), so they
     // must recompute whenever the store changes or a sync finishes.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [markdown, projectName, collapsedCount, syncing],
+    [markdown, projectName, collapsedIds, syncing],
   );
   const activeSnapshot = useMemo(
     () => (activeSourceKey ? findLocalSnapshotBySource(activeSourceKey) : null),
     // Deps beyond the closure are intentional: these read localStorage (external state), so they
     // must recompute whenever the store changes or a sync finishes.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [activeSourceKey, markdown, projectName, collapsedCount, syncing],
+    [activeSourceKey, markdown, projectName, collapsedIds, syncing],
   );
   const activeCloudId = useMemo(
     () => resolveCloudId(activeSourceKey, activeSnapshot?.cloudShareId),
@@ -99,7 +99,7 @@ export function CanvasSyncAction() {
     });
     // Recompute on store changes; getSharePayload reads fresh state.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [getSharePayload, markdown, projectName, collapsedCount, syncing]);
+  }, [getSharePayload, markdown, projectName, collapsedIds, syncing]);
   const visualState = useMemo(
     () => getSyncVisualState(activeSnapshot, localPayloadHash, remotePayloadHash, remoteUpdatedAt),
     [activeSnapshot, localPayloadHash, remotePayloadHash, remoteUpdatedAt],

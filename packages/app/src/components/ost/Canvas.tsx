@@ -9,12 +9,13 @@ import {
   DragEndEvent,
 } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2 } from 'lucide-react';
+import { Hand, PanelLeft, ZoomIn, ZoomOut, RotateCcw, Maximize2 } from 'lucide-react';
 import { useOSTStore } from '@/store/ostStore';
 import { TreeNode } from './TreeNode';
 import { OSTCard } from './OSTCard';
 import { AddCardButton } from './AddCardButton';
 import { LayoutToggleAction } from './header/actions/LayoutToggleAction';
+import { TreeLevelsAction } from './header/actions/TreeLevelsAction';
 import { SettingsAction } from './header/actions/SettingsAction';
 import { ExportAction } from './header/actions/ExportAction';
 import { CanvasSyncAction } from './header/actions/CanvasSyncAction';
@@ -22,17 +23,50 @@ import { cn } from '@/lib/utils';
 import type { OSTCard as OSTCardType } from '@ost-builder/shared';
 import { Button } from '@/components/ui/button';
 import { computeFitView } from '@/lib/fitView';
+import { useCanvasFocus, type CanvasFocusRequest } from '@/hooks/use-canvas-focus';
 
-export function Canvas() {
+interface CanvasProps {
+  outlineOpen?: boolean;
+  onToggleOutline?: () => void;
+  focusRequest?: CanvasFocusRequest | null;
+}
+
+export function Canvas({ outlineOpen = false, onToggleOutline, focusRequest }: CanvasProps = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  useCanvasFocus(focusRequest, containerRef, contentRef);
   const { tree, canvasState, setZoom, setOffset, addCard, moveCard, selectCard, layoutDirection } =
     useOSTStore();
   const isHorizontal = layoutDirection === 'horizontal';
+  const [dragModeEnabled, setDragModeEnabled] = useState(false);
+  const [shiftPressed, setShiftPressed] = useState(false);
+  const isDragModeActive = dragModeEnabled || shiftPressed;
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [activeCard, setActiveCard] = useState<OSTCardType | null>(null);
   const fitInProgressRef = useRef(false);
+  const panClickRef = useRef(false);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') setShiftPressed(true);
+    };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') setShiftPressed(false);
+    };
+    const handleBlur = () => {
+      setShiftPressed(false);
+      setIsPanning(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -57,13 +91,15 @@ export function Canvas() {
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
-      if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+      panClickRef.current = false;
+      if (e.button === 1 || (e.button === 0 && (isDragModeActive || e.shiftKey))) {
         e.preventDefault();
+        panClickRef.current = true;
         setIsPanning(true);
         setPanStart({ x: e.clientX - canvasState.offset.x, y: e.clientY - canvasState.offset.y });
       }
     },
-    [canvasState.offset],
+    [canvasState.offset, isDragModeActive],
   );
 
   const handleMouseMove = useCallback(
@@ -103,6 +139,11 @@ export function Canvas() {
   };
 
   const handleCanvasClick = () => {
+    if (panClickRef.current) {
+      panClickRef.current = false;
+      return;
+    }
+    if (isDragModeActive) return;
     selectCard(null);
   };
 
@@ -152,7 +193,11 @@ export function Canvas() {
       ref={containerRef}
       className={cn(
         'relative w-full h-full overflow-hidden canvas-grid',
-        isPanning ? 'cursor-grabbing' : 'cursor-default',
+        isPanning
+          ? 'cursor-grabbing'
+          : isDragModeActive
+            ? 'cursor-grab select-none'
+            : 'cursor-default',
       )}
       data-ost-export
       onWheel={handleWheel}
@@ -162,18 +207,47 @@ export function Canvas() {
       onMouseLeave={handleMouseUp}
       onClick={handleCanvasClick}
     >
-      {/* Zoom controls */}
+      {/* Keep canvas gestures separate from card dragging while the hand tool is active. */}
+      {isDragModeActive && <div className="absolute inset-0 z-40" aria-hidden="true" />}
+
+      {onToggleOutline && (
+        <div
+          className="absolute left-6 top-6 z-50 rounded-lg border border-border bg-card/90 p-1 shadow-lg backdrop-blur-sm"
+          data-ost-export-exclude
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            className={cn('h-8 w-8', outlineOpen && 'bg-primary/10 text-primary')}
+            aria-label="Toggle outline"
+            aria-expanded={outlineOpen}
+            aria-controls="ost-outline"
+            title={outlineOpen ? 'Close outline' : 'Open outline'}
+            onClick={onToggleOutline}
+          >
+            <PanelLeft className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+
+      {/* Canvas navigation controls */}
       <div
         className="absolute bottom-6 left-6 flex items-center gap-2 bg-card/90 backdrop-blur-sm border border-border rounded-lg p-1 shadow-lg z-50"
         data-ost-export-exclude
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         <Button
           variant="ghost"
           size="icon"
           className="h-8 w-8"
+          aria-label="Zoom out"
+          title="Zoom out"
           onClick={() => setZoom(canvasState.zoom - 0.1)}
         >
-          <ZoomOut className="w-4 h-4" />
+          <ZoomOut className="w-4 h-4" aria-hidden="true" />
         </Button>
         <span className="text-xs font-medium w-12 text-center">
           {Math.round(canvasState.zoom * 100)}%
@@ -182,16 +256,46 @@ export function Canvas() {
           variant="ghost"
           size="icon"
           className="h-8 w-8"
+          aria-label="Zoom in"
+          title="Zoom in"
           onClick={() => setZoom(canvasState.zoom + 0.1)}
         >
-          <ZoomIn className="w-4 h-4" />
+          <ZoomIn className="w-4 h-4" aria-hidden="true" />
         </Button>
         <div className="w-px h-6 bg-border" />
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleResetView}>
-          <RotateCcw className="w-4 h-4" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn(
+            'h-8 w-8',
+            isDragModeActive && 'bg-primary/10 text-primary hover:bg-primary/20',
+          )}
+          aria-label="Drag mode"
+          aria-pressed={isDragModeActive}
+          title="Drag mode (hold Shift for temporary drag)"
+          onClick={() => setDragModeEnabled((enabled) => !enabled)}
+        >
+          <Hand className="w-4 h-4" aria-hidden="true" />
         </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleFitToScreen}>
-          <Maximize2 className="w-4 h-4" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          aria-label="Reset view"
+          title="Reset zoom and position"
+          onClick={handleResetView}
+        >
+          <RotateCcw className="w-4 h-4" aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          aria-label="Fit to screen"
+          title="Fit to screen"
+          onClick={handleFitToScreen}
+        >
+          <Maximize2 className="w-4 h-4" aria-hidden="true" />
         </Button>
       </div>
 
@@ -199,6 +303,7 @@ export function Canvas() {
       <div
         className="absolute top-6 right-6 flex items-center gap-2 bg-card/90 backdrop-blur-sm border border-border rounded-lg p-1 shadow-lg z-50"
         data-ost-export-exclude
+        onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
         <ExportAction />
@@ -206,6 +311,8 @@ export function Canvas() {
         <CanvasSyncAction />
         <div className="w-px h-6 bg-border" />
         <LayoutToggleAction compact />
+        <div className="w-px h-6 bg-border" />
+        <TreeLevelsAction />
         <div className="w-px h-6 bg-border" />
         <SettingsAction />
       </div>

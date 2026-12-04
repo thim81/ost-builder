@@ -48,6 +48,8 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
   const [verticalLineStyle, setVerticalLineStyle] = useState<CSSProperties>({});
 
   useLayoutEffect(() => {
+    // Collapsing unmounts the measured elements. Reconnect to their replacements on expansion.
+    if (isCollapsed) return;
     if (children.length < 2) {
       setLineStyle({});
       setVerticalLineStyle({});
@@ -57,10 +59,15 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
     const measureHorizontal = () => {
       if (!lineContainerRef.current || !firstChildRef.current || !lastChildRef.current) return;
       const rowRect = lineContainerRef.current.getBoundingClientRect();
+      // DOM rectangles include canvas zoom; connector styles use unscaled layout pixels.
+      const scale =
+        lineContainerRef.current.offsetWidth > 0 && rowRect.width > 0
+          ? rowRect.width / lineContainerRef.current.offsetWidth
+          : 1;
       const firstRect = firstChildRef.current.getBoundingClientRect();
       const lastRect = lastChildRef.current.getBoundingClientRect();
-      const left = firstRect.left - rowRect.left + firstRect.width / 2;
-      const right = lastRect.left - rowRect.left + lastRect.width / 2;
+      const left = (firstRect.left - rowRect.left + firstRect.width / 2) / scale;
+      const right = (lastRect.left - rowRect.left + lastRect.width / 2) / scale;
       const width = Math.max(0, right - left);
       const padding = 5;
       setLineStyle({
@@ -74,10 +81,14 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
         return;
       }
       const listRect = verticalListRef.current.getBoundingClientRect();
+      const scale =
+        verticalListRef.current.offsetWidth > 0 && listRect.width > 0
+          ? listRect.width / verticalListRef.current.offsetWidth
+          : 1;
       const firstRect = firstVerticalRef.current.getBoundingClientRect();
       const lastRect = lastVerticalRef.current.getBoundingClientRect();
-      const top = firstRect.top - listRect.top + firstRect.height / 2;
-      const bottom = lastRect.top - listRect.top + lastRect.height / 2;
+      const top = (firstRect.top - listRect.top + firstRect.height / 2) / scale;
+      const bottom = (lastRect.top - listRect.top + lastRect.height / 2) / scale;
       const height = Math.max(0, bottom - top);
       setVerticalLineStyle({
         top,
@@ -100,7 +111,7 @@ export function TreeNode({ cardId, depth = 0 }: TreeNodeProps) {
     if (lastVerticalRef.current) observer.observe(lastVerticalRef.current);
 
     return () => observer.disconnect();
-  }, [children.length, layoutDirection, experimentLayout]);
+  }, [children, isCollapsed, layoutDirection, experimentLayout]);
 
   if (!card) return null;
 
