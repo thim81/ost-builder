@@ -76,6 +76,8 @@ export function registerLibraryTools(server: McpServer): void {
           id,
           name: payload.name ?? sanitizeFileName(`ost-${id}`),
           visibility: payload.visibility,
+          status: payload.status,
+          isOwner: payload.isOwner,
           saved,
           markdown: payload.markdown,
         });

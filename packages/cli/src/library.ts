@@ -22,6 +22,7 @@ export type SharePayload = {
   id: string;
   name?: string | null;
   visibility: ShareVisibility;
+  status?: 'active' | 'expired';
   expiresAt: number;
   createdAt: number;
   updatedAt: number;
