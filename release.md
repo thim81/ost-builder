@@ -2,11 +2,11 @@
 
 This monorepo has three workspaces:
 
-| Workspace | Package | Published to npm | Release script |
-| --- | --- | --- | --- |
-| `packages/cli` | `ost-builder` | yes (the CLI, `npx ost-builder`) | `npm run release:cli` |
-| `packages/shared` | `@ost-builder/shared` | yes (public) | `npm run release:shared` |
-| `packages/app` | `@ost-builder/app` | no (private, the web app) | n/a |
+| Workspace         | Package               | Published to npm                 | Release script           |
+|-------------------|-----------------------|----------------------------------|--------------------------|
+| `packages/cli`    | `ost-builder`         | yes (the CLI, `npx ost-builder`) | `npm run release:cli`    |
+| `packages/shared` | `@ost-builder/shared` | yes (public)                     | `npm run release:shared` |
+| `packages/app`    | `@ost-builder/app`    | no (private, the web app)        | n/a                      |
 
 Release tags (`v1.2.2`, ...) follow the **CLI** version. The app version in
 `packages/app/package.json` is not bumped as part of a release.
@@ -18,7 +18,7 @@ to run otherwise), and logged in to npm (`npm whoami`).
 
 ```sh
 git switch main && git pull
-git status            # must be clean
+git status
 npm ci
 ```
 
@@ -28,8 +28,8 @@ Then make sure everything is green:
 npm run lint
 npx tsc --noEmit -p packages/app/tsconfig.app.json
 npm test
-npm run build         # web app
-npm run build:cli     # shared + cli
+npm run build
+npm run build:cli
 npm audit
 ```
 
@@ -79,8 +79,7 @@ git ls-remote --tags origin | tail -3   # and on the remote
 ## 5. Web app
 
 `wrangler.toml` configures Cloudflare Pages (`pages_build_output_dir = "./dist"`,
-KV and D1 bindings), and the API lives in `packages/app/functions`. Nothing in
-this repo shows how the site is deployed. Confirm whether pushing to `main`
+KV and D1 bindings), and the API lives in `packages/app/functions`. Pushing to `main`
 triggers a Cloudflare Pages build, and note the answer here. If it does not, build
 with `npm run build` and deploy `dist/` with `wrangler pages deploy`.
 
