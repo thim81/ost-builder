@@ -36,7 +36,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "prepare": "npm run build && npm run prepublishOnly",
+    "prepare": "tsc -p ../shared/tsconfig.json && npm run build && npm run prepublishOnly",
     "prepublishOnly": "cp ../../README.md ./README.md",
     "lint": "oxlint .",
     "test": "vitest run",
