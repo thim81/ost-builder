@@ -20,7 +20,9 @@ jobs:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      # --ignore-scripts: the workspaces' `prepare` scripts build the CLI before
+      # @ost-builder/shared exists on a fresh checkout. Build explicitly below instead.
+      - run: npm ci --ignore-scripts
 
       # app and cli consume the built output of shared
       - run: npm run build:shared
