@@ -81,6 +81,12 @@ Tools:
 - Local: `ost_create_tree`, `ost_get_tree`, `ost_add_node`, `ost_update_node`, `ost_move_node`, `ost_delete_node`, `ost_validate_tree`, `ost_share_link`
 - Cloud Library: `ost_library_list`, `ost_library_download`, `ost_library_upload`, `ost_library_set_access`
 
+Skills are exposed as MCP resources (same convention as FastMCP's skills provider), so clients can read them without installing anything:
+
+- `skill://<name>/SKILL.md`: the main skill file
+- `skill://<name>/_manifest`: JSON listing of the skill's files (path, size, sha256)
+- `skill://<name>/<path>`: supporting files, e.g. `skill://opportunity-solution-tree-builder/references/ost-markdown.md`
+
 The Library tools reuse the CLI login. Run `npx ost-builder auth login github` once in a terminal; the MCP server never handles your credentials itself. Files are only read and written when they end in `.md` or `.markdown`. Combine it with the skill below for best results.
 
 ## AI Skill for Claude and ChatGPT

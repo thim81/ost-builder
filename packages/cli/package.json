@@ -27,6 +27,7 @@
   },
   "files": [
     "dist/**",
+    "skills/**",
     "README.md",
     "LICENSE"
   ],
@@ -37,7 +38,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepare": "tsc -p ../shared/tsconfig.json && npm run build && npm run prepublishOnly",
-    "prepublishOnly": "cp ../../README.md ./README.md",
+    "copy-skills": "rm -rf ./skills && cp -R ../../skills ./skills",
+    "prepublishOnly": "cp ../../README.md ./README.md && npm run copy-skills",
     "lint": "oxlint .",
     "test": "vitest run",
     "release": "npm run prepare && npx np --branch main"

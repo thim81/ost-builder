@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerLibraryTools } from './tools/libraryTools.js';
+import { registerSkills } from './skills.js';
 import { registerLocalTools } from './tools/localTools.js';
 
 // IMPORTANT: stdout is the MCP protocol channel. Never console.log in the MCP modules (use console.error).
@@ -11,6 +12,7 @@ export function buildServer(): McpServer {
   const server = new McpServer({ name: 'ost-builder', version: VERSION });
   registerLocalTools(server);
   registerLibraryTools(server);
+  registerSkills(server);
   return server;
 }
 
