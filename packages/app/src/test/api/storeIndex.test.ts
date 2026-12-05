@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 import { onRequest } from '../../../functions/api/share/store/index';
 import { OTHER, OWNER, authHeaders, makeEnv, req, seedShare, type TestEnv } from './fakes';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { decodeStringFromUrlFragment, parseMarkdownToTree } from '@ost-builder/shared';
 import { onRequest as fromJson } from '../../../functions/api/share/json';
