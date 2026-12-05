@@ -3,6 +3,9 @@ node_modules
 dist
 coverage
 
+# Copied from /skills at publish time
+/packages/cli/skills
+
 # Idea
 .idea/
 
